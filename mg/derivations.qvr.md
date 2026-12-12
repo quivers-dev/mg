@@ -85,8 +85,8 @@ export define project(proof : Tree) : V.Tree[ProofStep] !{} =
         Join(spell, selector, selected) =>
             let head <- project(selector)
             let argument <- project(selected)
-            return V.Branch(MergeStep(spell), D.Cons(head, D.Cons(argument, D.Nil)))
+            return V.DerivationBranch(MergeStep(spell), D.Cons(head, D.Cons(argument, D.Nil)))
         Attract(which, spell, subtree) =>
             let child <- project(subtree)
-            return V.Branch(MoveStep(which, spell), D.Cons(child, D.Nil))
+            return V.DerivationBranch(MoveStep(which, spell), D.Cons(child, D.Nil))
 ```

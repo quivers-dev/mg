@@ -100,7 +100,7 @@ define choices() : Bool !{} =
     let original <- unchecked()
     let tree <- T.project(original)
     case tree
-        V.Branch(T.MoveStep(2, Fixed), D.Cons(V.Branch(T.MergeStep(Fixed), _), D.Nil)) =>
+        V.DerivationBranch(T.MoveStep(2, Fixed), D.Cons(V.DerivationBranch(T.MergeStep(Fixed), _), D.Nil)) =>
             let head = V.Occurs(T.LexicalEntry(0), V.Unlocated, D.Cons(0, D.Cons(0, D.Nil)))
             let argument = V.Occurs(T.LexicalEntry(8), V.Unlocated, D.Cons(0, D.Cons(1, D.Nil)))
             let leaves <- V.leaves[T.ProofStep](tree)
