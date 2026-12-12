@@ -7,6 +7,10 @@ tree](derivations.qvr.md) that can be replayed with the original lexicon.
 indicates that the request fell outside the domain of the search. [Recognition
 examples](examples/recognition.qvr.md)
 
+Use `mg.derivations.project` to inspect the choices recorded in a returned
+proof, then locate its leaves if a token alignment is available. [Inspecting a
+proof](derivations.qvr.md#inspecting-a-proof)
+
 ```qvr
 import mg.chains as M
 import mg.derivations as T

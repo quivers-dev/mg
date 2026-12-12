@@ -10,6 +10,8 @@ with a lexicon, a local rule, or a different semiring.
 Use [feature notation](mg/notation.qvr.md) to write lexical entries,
 [chain operations](mg/chains.qvr.md) to apply particular rules, and the
 [derivation checker](mg/derivations.qvr.md) to check a proof against a lexicon.
+The [proof projection](mg/derivations.qvr.md#inspecting-a-proof) retains the
+choices made at Merge and Move and lets a caller locate each leaf in the input.
 The [recognizer](mg/recognizer.qvr.md) searches a bounded Merge and Move
 fragment. The modules for [coordination](mg/coordination.qvr.md),
 [adjunction](mg/adjunction.qvr.md), and [agreement](mg/selection.qvr.md)

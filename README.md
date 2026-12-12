@@ -43,6 +43,8 @@ phrases attracted by persistent features, and [Third Merge](mg/third.qvr.md)
 provides an interpreter for derivations with one hidden pivot and one linked
 pair.
 
+Use [the proof projection](mg/derivations.qvr.md#inspecting-a-proof) to inspect Merge and Move and align repeated or silent leaves with an input.
+
 ## Run the examples and tests
 
 From this repository's root, run the following commands. Quivers reads the

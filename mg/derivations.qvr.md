@@ -7,6 +7,7 @@ the first argument regardless of its surface position. In `Attract`, the index
 picks the matching chain to move.
 
 ```qvr
+import grammar.derivation as V
 import mg.chains as M
 import std.data as D
 open M
@@ -53,4 +54,39 @@ export define derive(rules : Rules, lexicon : D.List[Entry], proof : Tree) : D.O
 export define realize(rules : Rules, lexicon : D.List[Entry], start : String, proof : Tree) : D.Option[String] !{} =
     let result <- derive(rules, lexicon, proof)
     complete(start, result)
+```
+
+## Inspecting a proof
+
+`project` copies the shape of an explicit proof into a
+`grammar.derivation.Tree[ProofStep]`. A `MergeStep` retains the pronunciation
+choice and places the selector before the selected expression in its children.
+A `MoveStep` retains both the index passed to `move_at` and the pronunciation
+choice, with the original subtree as its only child.
+
+A tip's `LexicalEntry(index)` identifies a lexicon entry. To distinguish two
+uses of that entry, inspect the zero-based child path returned by
+`grammar.derivation.leaves`. Each tip initially has location `Unlocated`.
+Use `grammar.derivation.map_locations` to associate a pronounced occurrence
+with an input token or a silent occurrence with a boundary. The projection
+accepts any explicit tree. Use `derive` or `realize` to check it against a
+grammar. [Locating repeated and silent leaves](examples/proof.qvr.md)
+
+```qvr
+export family ProofStep : Type deriving (Eq)
+    constructor LexicalEntry : Int -> ProofStep
+    constructor MergeStep : Pronunciation -> ProofStep
+    constructor MoveStep : Int * Pronunciation -> ProofStep
+
+export define project(proof : Tree) : V.Tree[ProofStep] !{} =
+    case proof
+        Leaf(index) =>
+            return V.Tip(LexicalEntry(index), V.Unlocated)
+        Join(spell, selector, selected) =>
+            let head <- project(selector)
+            let argument <- project(selected)
+            return V.Branch(MergeStep(spell), D.Cons(head, D.Cons(argument, D.Nil)))
+        Attract(which, spell, subtree) =>
+            let child <- project(subtree)
+            return V.Branch(MoveStep(which, spell), D.Cons(child, D.Nil))
 ```

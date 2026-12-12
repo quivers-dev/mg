@@ -6,4 +6,4 @@ index = "did:plc:f5ikyd5ukm7tugfwrqb5mbpq"
 
 [bootstrap.grammar]
 repository = "quivers-dev/grammar"
-commit = "e04ff123cd78f18eb84b3b24f1d59a418e006e72"
+commit = "4e8b280ae18e06dbdbea3e3213e9976f8b6fb923"
