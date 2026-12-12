@@ -1,7 +1,23 @@
-# Minimalist grammars in a chart
+# Minimalist grammars
 
-A lexical item in a Minimalist grammar (MG) bears an ordered sequence of
-features. In `next(F, R)`, `F` is the first unchecked feature and `R` is the
+The `mg` package provides chart signatures, operations on feature sequences,
+and proof interpreters for minimalist grammars. The compact chart below
+provides Merge and Move with one live mover, and
+[`mg.chart`](mg/chart.qvr.md) can track two. The
+[worked grammars](mg/examples/charts.qvr.md) show how to extend a signature
+with a lexicon, a local rule, or a different semiring.
+
+Use [feature notation](mg/notation.qvr.md) to write lexical entries,
+[chain operations](mg/chains.qvr.md) to apply particular rules, and the
+[derivation checker](mg/derivations.qvr.md) to check a proof against a lexicon.
+The [recognizer](mg/recognizer.qvr.md) searches a bounded Merge and Move
+fragment. The modules for [coordination](mg/coordination.qvr.md),
+[adjunction](mg/adjunction.qvr.md), and [agreement](mg/selection.qvr.md)
+describe extensions to these operations.
+
+## Minimalist grammars in a chart
+
+A lexical item in a minimalist grammar bears an ordered sequence of features. In `next(F, R)`, `F` is the first unchecked feature and `R` is the
 sequence that remains once `F` has been checked. The [introductory
 grammar](mg/examples/movement.qvr.md) allows one mover at a time, and
 [mg.chart](mg/chart.qvr.md) provides rules for two simultaneous movers.
