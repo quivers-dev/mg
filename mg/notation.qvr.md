@@ -1,11 +1,10 @@
 # Feature sequences
 
-To use the feature notation in a grammar, import `mg.notation as N` and write
-`open notation N.Features`. Consider a head with the sequence
-`[| ="d" +"wh" "c" |]`. This head selects a `d` and attracts a wh phrase before
-projecting `c`. A moving argument might bear the sequence
-`[| "d" -"case" -"wh" |]`. Since feature names are string literals, the grammar
-determines the vocabulary.
+To use this notation, import `mg.notation as N` and open the features with
+`open notation N.Features`. A head quoted as `[| ="d" +"wh" "c" |]` selects a
+`d` and attracts a wh phrase before projecting `c`. A moving argument might bear
+`[| "d" -"case" -"wh" |]`. The grammar uses string literals to distinguish
+features. [A lexicon written in feature notation](examples/notation.qvr.md)
 
 ```qvr
 import mg.chains as M
@@ -55,11 +54,11 @@ export notation Features for Sequence
 
 ## Checking a quotation
 
-A category can bear arbitrarily many licensees. But a parenthesization that
-places a minus feature outside a selector or licensor fails the check, since
-accepting it would require reordering the features. A well-formed quotation
-yields the [chain algebra's](chains.qvr.md) own `Stack`, which can be used both
-to check a proof and to recognize a string.
+A category can bear arbitrarily many licensees. Parentheses that place a minus
+feature outside a selector or licensor make the check fail, since accepting that
+order would require moving a feature. A well-formed quotation returns a `Stack`
+that can be passed directly to the [chain
+operations](chains.qvr.md#structure-building-features-and-subcategories).
 
 ```qvr
 export define stack(term : Sequence.Term) : D.Option[M.Stack] !{} =

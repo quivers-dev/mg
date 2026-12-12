@@ -1,11 +1,10 @@
 # Adjunction with and without ordering restrictions
 
-In what sense is an adjunct transparent? We might mean that (i) selection can
-still target the category of the host or that (ii) a licensor outside the
-adjunct can attract a mover inside it. Following the distinction in [Torr and
-Stabler (2016), §§2.3.1 and 4.1](https://aclanthology.org/W16-3301/), `adjoin`
-preserves the host category and lets the grammar vary the second property by
-setting `policy`.
+Under one reading of *transparent*, selection can still target the host category
+after adjunction. Under another, a licensor outside the adjunct can attract a
+mover inside it. The operation `adjoin` preserves the host category and sets the
+extraction condition separately through `policy`. [Torr and Stabler (2016),
+§§2.3.1 and 4.1](https://aclanthology.org/W16-3301/)
 
 ```qvr
 import mg.chains as M
@@ -105,12 +104,12 @@ define requirements(stack : Stack, host : String) : D.Option[String * Tail * Sta
 
 ## The partial order
 
-The grammar specifies which categories can modify which hosts, along with a
-reflexive partial order on categories. An eligible modifier replaces the
-previous level if it is at least as high, leaves the level unchanged if the two
-are incomparable, and cannot attach if it is strictly lower. Either argument can
-itself bear licensees, in which case its pronunciation is stored for subsequent
-movement.
+The grammar gives a reflexive partial order on modifier categories and specifies
+which of them can attach to which hosts. An eligible modifier replaces the
+current level if it is at least as high, leaves it in place if the two levels
+are incomparable, and fails to attach if it is strictly lower. When the host or
+the modifier bears a licensee, it enters the mover store for subsequent
+attraction.
 
 ```qvr
 #! eligible(W,Y) allows W to modify Y, and above(W,Z) tests W >= Z. With
@@ -162,11 +161,13 @@ where
 
 ## Preserving the last level
 
-Suppose that a modifier has attached but still needs to select a specifier or
-attract a mover. Reinitializing the projection after either operation would lose
-the restriction the modifier imposes on subsequent adjunction. Use
-`select_specifier` or `attract` to retain that restriction, as in the [minimal
-pairs](examples/conformance.qvr.md) covering the five cases of definition 5.3.
+Suppose a modifier has attached but still needs to select a specifier or attract
+a mover. Reinitializing the projection after either operation would lose the
+restriction that the modifier imposes on subsequent adjunction. The operations
+`select_specifier` and `attract` retain that restriction, as the five cases of
+definition 5.3 illustrate. [Modifier
+ordering](examples/conformance.qvr.md#a-partial-order-on-modifiers) [A licensor
+on an adjunct](examples/conformance.qvr.md#requirements-on-an-adjunct)
 
 ```qvr
 define remember(tree : D.Option[Expression], level : String) : D.Option[Ordered] !{} =

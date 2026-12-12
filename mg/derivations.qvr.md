@@ -1,10 +1,10 @@
 # Checking a derivation
 
-A pronunciation need not uniquely identify a lexical entry. For instance, two
-silent entries may bear different sequences of features. A leaf thus identifies
-an entry by its zero-based index in the finite lexicon. At a `Join`, the
-selector precedes the selected expression independently of their eventual order
-in the string, while an `Attract` identifies the matching chain that moves.
+Two lexical entries can share a pronunciation while differing in their features,
+as with silent heads that project different categories. A leaf identifies an
+entry by its zero-based index in the finite lexicon. In `Join`, the selector is
+the first argument regardless of its surface position. In `Attract`, the index
+picks the matching chain to move.
 
 ```qvr
 import mg.chains as M
@@ -26,12 +26,11 @@ export family Tree : Type deriving (Eq, Fold)
 ## One grammar for the entire tree
 
 Each node applies [the chain operations](chains.qvr.md) to the results of
-interpreting its daughters under the same grammar. This prevents a derivation
-from switching, for instance, from structural to directional selection partway
-through. To inspect an expression that still has features to check, use
-`derive`. The corresponding call to `realize` succeeds only once every feature
-except the designated category has been checked. Other interpretations of the
-same tree can be defined with `Tree.fold`.
+interpreting its daughters under a single grammar. A derivation thus uses the
+same order conditions for each application of Merge. Use `derive` to inspect a
+partial expression and `realize` to check convergence at the designated start
+category. Other interpretations of the same tree can be defined with
+`Tree.fold`. [Proof-checking tests](examples/conformance.qvr.md#proof-checking)
 
 ```qvr
 export define derive(rules : Rules, lexicon : D.List[Entry], proof : Tree) : D.Option[Expression] !{} =

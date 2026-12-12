@@ -1,12 +1,11 @@
 # Missing expressions
 
-In [Kobele (2008), §2 and figures 2–3](https://aclanthology.org/W08-2315/), one
-phrase can fill two gaps if the expressions missing at those gaps agree both in
-type and in the features they have checked. A *hypothesis* thus records (i) the
-category selected at the gap, (ii) the original sequence of licensees, and (iii)
-the suffix that remains unchecked. Though neither a hypothesis nor a silent
-lexical item of the same type contributes overt material to the string, only the
-hypothesis can unify with another gap.
+A single phrase can fill two gaps when the missing expressions agree both in
+type and in the features they have checked. A *hypothesis* records the selected
+category, the original licensees, and the suffix that remains unchecked. A
+silent lexical entry contributes the same empty yield, though only a hypothesis
+can unify with another gap. [Kobele (2008), §2 and figures
+2–3](https://aclanthology.org/W08-2315/)
 
 ## Introducing a hypothesis
 
@@ -32,13 +31,13 @@ export define assume(rules : Rules, selector : D.Option[Expression], category : 
 
 ## Discharging a hypothesis
 
-Each intermediate Move shortens the unchecked suffix of the hypothesis. Checking
-the final licensee requires a filler, which can itself be a derived phrase
-provided that its mover store is empty. Before ordinary Move can pronounce the
-filler and check this last dependency, both its category and its *entire
-original sequence* of licensees must match the hypothesis. The
-[tests](examples/conformance.qvr.md) hold the final licensee fixed while varying
-the earlier history of the gap.
+An intermediate Move shortens the unchecked suffix. At the final licensee, a
+filler with an empty mover store must match both the category and the original
+sequence of licensees, including any already checked by intermediate movement.
+The [chain
+tests](examples/conformance.qvr.md#identifying-two-missing-expressions) hold the
+final licensee fixed while varying the earlier history of the gap. [Slash
+features in the chart](chart.qvr.md#slash-features)
 
 ```qvr
 export define discharge(rules : Rules, tree : D.Option[Expression], filler : D.Option[Expression]) : D.Option[Expression] !{} =

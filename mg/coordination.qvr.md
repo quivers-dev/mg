@@ -19,11 +19,13 @@ export family Coordination : Type
 
 ## Phrasal and head movement
 
-Coordination requires that each conjunct have checked its own licensees and that
-the two mover stores agree up to permutation. Thus a chain whose pronunciation
-is already fixed in the left conjunct cannot be discarded. With excorporation,
-the head of the right conjunct remains available for subsequent head movement,
-while its counterpart in the left conjunct drops out, as in figure 13.
+Each conjunct must have checked its own licensees, and their stores must agree
+up to permutation. A mover in the left conjunct whose pronunciation is fixed
+would already have made its contribution to the string, so coordination cannot
+discard it. Under excorporation, the right conjunct's head remains available for
+subsequent head movement, while its counterpart in the left conjunct drops out,
+as in figure 13. [Across-the-board extraction
+tests](examples/conformance.qvr.md#across-the-board-extraction)
 
 ```qvr
 #! A coordinator can select two phrases of one type and project another. The
@@ -54,11 +56,11 @@ export define coordinate(rules : Rules, kind : Coordination, word : String, cate
 ## Unsaturated lexical heads
 
 In figure 14 of appendix C, the two heads contribute a single list of
-requirements. Checking their full stacks before coordination rules out, for
-instance, a transitive and an intransitive verb acquiring each other’s valency.
-Since the coordinated verb is derived, structural selection would place its next
-argument on the left. To allow an object on the right, choose `Flexible` and
-make the direction of selection explicit.
+requirements. Comparing their full stacks before coordination excludes a
+transitive and an intransitive verb, for instance. The coordinated verb is
+derived, so structural selection places its next argument on the left. To place
+an object on the right, use `Flexible` with a rightward selector. [Coordination
+of lexical verbs](examples/conformance.qvr.md#a-shared-subcategorization-frame)
 
 ```qvr
 #! Saturating the types of both lexical heads while checking the coordinator’s

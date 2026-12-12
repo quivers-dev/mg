@@ -1,10 +1,10 @@
 # Minimal pairs for Merge and Move
 
-Where a phrase merges and where it is pronounced can vary independently. To
-isolate the contribution of each choice, we vary one property of the grammar at
-a time, using `s`, `v`, and `o` to identify the subject, verb, and object. The
-grammatical properties of these strings are determined entirely by their lexical
-entries.
+To distinguish the rules that determine where a phrase merges from the rules
+that determine where it is pronounced, we vary one property of the grammar at a
+time. The strings use `s`, `v`, and `o` for subject, verb, and object, with the
+lexical entries determining their grammatical properties. [Definitions of Merge
+and Move](../chains.qvr.md)
 
 ```qvr
 import mg.chains as M
@@ -158,14 +158,13 @@ test "two distinct movers survive Merge in different orders" =
 
 ## When uniqueness matters
 
-Suppose that two chains both expose case. Under `UniqueAtMove`, the two chains
-can coexist after Merge, but neither can move. Under `Capacity(1)`, the
-derivation fails at Merge itself.
+Suppose two chains expose case. Under `UniqueAtMove`, they can coexist after
+Merge, but neither can move. Under `Capacity(1)`, their coexistence already
+makes Merge fail. [Locality](../chains.qvr.md#locality)
 
-What happens if we allow more than one mover per feature, as suggested in
-[Fowlie (2013), §2, footnote 2](https://aclanthology.org/W13-3002/)? With a
-bound of two, the derivation must also specify which of the two matching chains
-moves. Here the index of the occurrence makes that choice explicit.
+When the bound is two, either matching chain can move, and the index in the
+derivation determines which one does. [Fowlie (2013), §2, footnote
+2](https://aclanthology.org/W13-3002/)
 
 ```qvr
 define competing(limit : Locality, which : Int) : D.Option[String] !{} =
@@ -249,9 +248,11 @@ test "rightward movement retains its target category" =
 The partial order places size above color and leaves the prepositional phrase
 incomparable with both. Thus the adjectives cannot occur in the reverse order,
 though a prepositional phrase can attach on the right while preserving the
-previous level. As in [Fowlie (2013), definitions
-5.2–5.4](https://aclanthology.org/W13-3002/), a determiner selecting the
-modified noun can still select for `n`.
+previous level. A determiner selecting the modified noun can still select for
+`n`, since the order of modifiers constrains adjunction independently of the
+host category. [Fowlie (2013), definitions
+5.2–5.4](https://aclanthology.org/W13-3002/) [Adjunction and the partial
+order](../adjunction.qvr.md#the-partial-order)
 
 ```qvr
 define type_allowed(w : String, y : String) : Bool !{} =
@@ -307,12 +308,12 @@ test "asymmetric adjunction can iterate and the adjunct itself can move" =
 
 ## Across-the-board extraction
 
-Once each conjunct has checked its own subject, the remaining object chains can
-be identified and one copy of the object can move. Excorporation also makes one
-tense head available for subsequent incorporation. Following [Torr and Stabler
-(2016), figures 9 and 13](https://aclanthology.org/W16-3301/), the match fails
-if we remove a gap, change the exposed feature on one chain, or add a further
-licensee.
+Once both conjuncts have checked their own subjects, their object chains can be
+identified and a single copy of the object can move. Excorporation also makes
+one tense head available for subsequent incorporation. Removing a gap, changing
+an exposed feature, or adding a further licensee blocks identification. [Torr
+and Stabler (2016), figures 9 and 13](https://aclanthology.org/W16-3301/)
+[Coordination rules](../coordination.qvr.md#phrasal-and-head-movement)
 
 ```qvr
 define gap_clause(rules : Rules, subject : String, verb : String, tail : Tail) : D.Option[Expression] !{} =
@@ -442,12 +443,12 @@ test "type saturation preserves the whole valency of a coordinated head" =
 
 ## Proof checking
 
-The wh derivation in [Fowlie and Koller (2017), figures
-2–4](https://aclanthology.org/W17-6202/) has three leaves, two of which
-contribute overt material. Concatenating their pronunciations without inserting
-a word separator yields `wholaughed`. The controls change the start category,
-leave a mover or selector unchecked, or refer to a leaf missing from the
-lexicon.
+The wh derivation has three leaves, two of which contribute overt material.
+Their concatenated pronunciations yield `wholaughed`. We test convergence by
+varying the start category and leaving a mover or selector unchecked. A separate
+test refers to an index outside the lexicon. [Fowlie and Koller (2017), figures
+2–4](https://aclanthology.org/W17-6202/) [Derivation
+interpreter](../derivations.qvr.md)
 
 ```qvr
 define closed(proof : T.Tree, start : String) : D.Option[String] !{} =
@@ -471,10 +472,10 @@ test "a proof over a finite lexicon must converge and use licensed leaves" =
 
 ## A subset outside coordination
 
-A specifier can contain a chain matching one in the governor, but that chain
-need not be present in the specifier. Requiring the two stores to be identical
-would incorrectly exclude the second possibility. Simply concatenating them
-would introduce two wh chains in the first.
+The governor's chain is present in both derivations. The specifier contains a
+matching chain in the first and lacks that chain in the second. Requiring
+identical stores would exclude the second derivation, while concatenating the
+stores would introduce two wh chains in the first.
 
 ```qvr
 define nonconjunct(policy : Extraction, tail : Tail) : D.Option[String] !{} =
@@ -520,12 +521,13 @@ test "head-initial selection orders a second argument differently from structura
 
 ## Identifying two missing expressions
 
-The two objects in [Kobele (2008), figure 2](https://aclanthology.org/W08-2315/)
-are hypotheses. To isolate the contribution of their checking histories, we let
-a head check case locally before combining with a second phrase. Both gaps
-expose `wh` at this point, and in the first derivation the hypotheses also agree
-on the earlier case requirement. Changing that requirement in either the second
-phrase or the filler prevents convergence.
+Both objects are hypotheses. To isolate their feature histories, we let a head
+check case locally before combining with a second phrase. Both gaps expose `wh`
+at this point, and in the first derivation their earlier case requirements also
+agree. Changing that requirement in either the second phrase or the filler
+prevents convergence. [Kobele (2008), figure
+2](https://aclanthology.org/W08-2315/) [Discharging a
+hypothesis](../hypotheses.qvr.md#discharging-a-hypothesis)
 
 ```qvr
 define missing(rules : Rules, head : String, with_case : Bool, result : Stack) : D.Option[Expression] !{} =

@@ -1,12 +1,11 @@
 # Third Merge and secondary roots
 
-How can a nominal in a secondary clause satisfy a selector in the main clause?
-In [Schneider (2023), §3 and figure 2](https://aclanthology.org/2023.scil-1.1/),
-a third structure-building operation establishes this dependency between the
-nominal, termed a *pivot*, and the selector. We represent the special selector
-`#f` by `Seek(f, rest)` and a category `f` immediately followed by `}f` and its
-licensees by `Pivot(f, tail)`. The choice of `Domain` remains fixed throughout
-the derivation.
+Third Merge establishes a dependency between a selector in the main clause and a
+nominal in the secondary clause, termed a *pivot*. We write the special selector
+`#f` as `Seek(f, rest)` and represent category `f` followed by `}f` and its
+licensees as `Pivot(f, tail)`. A single choice of `Domain` governs the
+derivation. [Schneider (2023), §3 and figure
+2](https://aclanthology.org/2023.scil-1.1/)
 
 ```qvr
 import mg.chains as M
@@ -95,11 +94,12 @@ define propagate(tree : D.Option[Expression], anchor : D.Option[Anchor], left : 
 
 ## Connecting two roots
 
-Third Merge of a bare pivot has the same effect as ordinary selection. When a
-complete clause contains a stationary pivot, the clause and pivot are pronounced
-together, yielding an amalgam. But when the pivot moves, its host can be either
-nominal or clausal, and its submovers become available in the main root even
-while the pivot itself remains bound.
+Third Merge of a bare pivot behaves like ordinary selection. A stationary pivot
+and its completed clause are pronounced together, yielding an amalgam. When the
+pivot moves, its host can be nominal or clausal, and the movers inside the pivot
+become available in the main root even while the pivot itself remains bound.
+[Tests of extraction from a
+pivot](examples/secondary.qvr.md#subextraction-from-a-pivot)
 
 ```qvr
 # The selector retains its lexical status and ordering. A bare nominal behaves
@@ -133,9 +133,10 @@ define connect(rules : Rules, nominal : String, start : String, head : Expressio
 
 The choice between chain-merge1 and chain-merge2 in `reconnect` determines
 whether the host precedes the selecting phrase, as in figure 2, or becomes a
-separate mover. The [tests](examples/secondary.qvr.md) check the rule in figure
-2 directly. §3.2 abstracts away from the further linearization step that yields
-the right-dislocated adjunct in figure 3b (footnote 6).
+separate mover. The [stationary pivot
+tests](examples/secondary.qvr.md#a-stationary-pivot) check the rule in figure 2.
+§3.2 abstracts away from the further linearization step yielding the
+right-dislocated adjunct in figure 3b (footnote 6).
 
 ```qvr
 #! Reintroducing the host at its matrix selection site makes the pivot

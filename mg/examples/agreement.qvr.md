@@ -1,12 +1,11 @@
 # Case, agreement and lexical selection
 
-How can a verb constrain the agreement features of a subject that it never
-selects? In this adaptation of [Torr (2018), figures 2 and
-4](https://aclanthology.org/P18-1055/), the verb checks the case of its object,
-and a silent transitive head incorporates the verb and selects the subject.
-Tense then checks both the subject’s case and the agreement requirement
-inherited from the verb. To distinguish these checks, we hold the pronunciations
-constant and vary the properties associated with them.
+The verb checks the case of its object, then a silent transitive head
+incorporates the verb and selects the subject. Tense checks the subject's case
+and the agreement requirement inherited from the verb. To distinguish these
+latter checks, we hold the pronunciations constant and vary the lexical
+properties. [Torr (2018), figures 2 and 4](https://aclanthology.org/P18-1055/)
+[Selection and percolation rules](../selection.qvr.md)
 
 ```qvr
 import mg.chains as M
@@ -62,10 +61,11 @@ test "case and verb agreement can constrain different steps of a single derivati
 
 ## Multiple properties
 
-A form that bears both case properties can satisfy either case requirement.
-Likewise, a disjunction of first and third person singular admits either form.
-The negative requirement makes a different prediction, since it succeeds
-precisely when the relevant property is absent.
+A form bearing both case properties can satisfy either case requirement.
+Likewise, a disjunction of first- and third-person singular admits either form.
+A negative requirement succeeds precisely when the relevant property is absent.
+[Testing a selectional
+requirement](../selection.qvr.md#testing-a-selectional-requirement)
 
 ```qvr
 test "syncretic forms and disjunctive or negative requirements do not split case slots" =
@@ -223,10 +223,10 @@ test "a higher landing site can remove the case value without checking wh" =
 
 ## Unvalued and absent features
 
-A higher landing site at which the mover checks a different licensee also clears
-the case value. The resulting chain is compatible with an accusative chain,
-though it cannot match a chain lacking a case history or one on which a feature
-of a different name has been checked.
+If the phrase moves to a higher site to check a different licensee, that step
+also clears its case value. The resulting chain is compatible with an accusative
+chain, though its counterpart must also have checked case. [Comparing chains
+across a boundary](../chains.qvr.md#extraction-across-a-boundary)
 
 Now allow two movers per exposed feature. If we identified the unvalued mover
 with the first accusative chain we encountered, we would incorrectly reject the
@@ -262,12 +262,11 @@ test "devaluation preserves the position and identity of the checked feature" =
 
 ## Locality at an intermediate position
 
-When two wh chains match, a licensor requiring a unique target cannot attract
-either one. Under `UniqueAtMove`, a grammar that treated this situation as
-equivalent to an empty store would incorrectly allow the licensor to delete
-itself. With a bound of two, either chain can be selected, though an
-out-of-range index still fails. In both successful derivations the wh licensees
-remain unchecked.
+Under `UniqueAtMove`, two matching wh chains compete for a single attraction, so
+the licensor can neither attract one nor delete itself. With a bound of two,
+either chain can be selected by its index, and both wh licensees remain
+unchecked even after a successful application. [Intermediate movement and
+valuation](../chains.qvr.md#case-valuation)
 
 ```qvr
 define ambiguous_cycle(limit : Locality, index : Int) : Int !{} =

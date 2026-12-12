@@ -1,10 +1,10 @@
 # Extending the chart signatures
 
-We first count the derivations of a sentence involving remnant movement. To ask
-whether a string has at least one derivation, we then retain the same inventory
-of features, add a local rule for pronouns, and use Boolean weights. The third
-deduction changes the order of selection and the condition on extraction from
-specifiers.
+The first deduction counts the derivations of a sentence with remnant movement.
+The second retains the inventory of features, adds a rule introducing pronouns,
+and uses Boolean weights to test whether the grammar licenses an input. The
+third varies the order of selection and whether extraction from specifiers is
+possible. [Chart signatures](../chart.qvr.md)
 
 ```qvr
 import mg.chart as C
@@ -109,11 +109,12 @@ define three(a : String, b : String, c : String) : Bool !{} =
 
 ## Pronunciation sites
 
-For a given object, the weak licensor requires pronunciation in situ, while the
-strong licensor requires overt movement. When the object undergoes two
-successive checks, it can also be pronounced at the intermediate landing site.
-The case of `post` tests whether the category that licenses extraposition
-remains complete.
+In these entries, the weak licensor requires the object to be pronounced in
+situ, while the strong licensor requires overt movement. When the object
+undergoes two successive checks, it can also be pronounced at the intermediate
+landing site. The `post` entry tests whether the category that licenses
+extraposition remains available for selection. [Pronunciation and extraposition
+rules](../chart.qvr.md#where-a-mover-is-pronounced)
 
 ```qvr
 test "a downstream Boolean chart extends selection with a local pronoun rule" [fuel=12000000] =
@@ -174,11 +175,11 @@ test "one overt wh phrase discharges a gap in each conjunct" [fuel=30000000] =
 
 ## Requiring the same history at both gaps
 
-By the time coordination applies, both `gap` and `bare` expose `Wh`, though the
-former has checked case locally and the latter never required it. We first vary
-whether the filler has the type originally required at the gap and then replace
-one conjunct with one containing the other kind of gap. Compare the
-corresponding [chain derivations](conformance.qvr.md).
+By the time coordination applies, both `gap` and `bare` expose `Wh`. The `gap`
+entry has checked case locally, while `bare` lacks a case requirement. We first
+vary whether the filler has the type required at the gap, then pair conjuncts
+whose gaps differ in type. [Corresponding chain
+derivations](conformance.qvr.md#identifying-two-missing-expressions)
 
 ```qvr
 test "a filler must match the full type of both hypotheses" [fuel=60000000] =
@@ -189,12 +190,13 @@ test "a filler must match the full type of both hypotheses" [fuel=60000000] =
 
 ## Where hypotheses may unify
 
-In the head-initial grammar, ordinary Merge allows the same identification as in
-the [control test](conformance.qvr.md). The verb `early` checks case before
-selecting the embedded clause, while `late` selects that clause first. Thus for
-`late` the two hypotheses differ in their histories at Merge, and checking case
-subsequently would expose two wh licensees at once. Permitting identification at
-intermediate Move would incorrectly license this derivation.
+In the head-initial grammar, identical hypotheses can unify at ordinary Merge.
+The verb `early` checks case before taking the embedded clause, while `late`
+takes that clause first. Thus the two hypotheses have distinct histories when
+`late` merges with the embedded clause, and checking case subsequently would
+expose two wh licensees. Permitting identification at intermediate Move would
+license a derivation that this grammar excludes. [Control
+test](conformance.qvr.md#identifying-hypotheses-at-ordinary-merge)
 
 ```qvr
 deduction Control[W = std.semiring.Boolean] : Word -> Word [start=S, depth=18]

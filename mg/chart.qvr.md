@@ -8,12 +8,12 @@ next four those of up to two movers. An empty slot has endpoints `0, 0`, but
 whether the slot is occupied is determined by the store. Thus we can distinguish
 an empty slot from one occupied by a silent chain.
 
-The Quivers 0.87 chart compiler recognizes a position when it occurs directly in
-a judgment. If we put further endpoints inside a list, the compiler would treat
-them as ordinary features. To allow more movers, use the
-[recognizer](recognizer.qvr.md) or check a [derivation
-tree](derivations.qvr.md). The [chart tests](examples/charts.qvr.md) illustrate
-how to import a signature, add a rule, choose a semiring, and parse a sentence.
+The Quivers 0.87 chart compiler recognizes endpoints that occur directly in a
+judgment. Endpoints inside a list are treated as ordinary features, so this
+chart allocates an interval to each of the two movers. The
+[recognizer](recognizer.qvr.md) and [derivation interpreter](derivations.qvr.md)
+both allow more movers. [Extending a chart
+signature](examples/charts.qvr.md#extending-a-signature)
 
 ```qvr
 import mg as M
@@ -46,10 +46,11 @@ export deduction signature Stores deriving (Eq)
 
 ## The domain of Merge
 
-An ordinary complement or specifier must be adjacent to the selector, though an
-argument that moves can be pronounced elsewhere. If a subpart of that argument
-also moves, `store_remnant` retains both intervals. The guard excludes the case
-in which the same licensor could attract both chains.
+A complement or specifier that stays in its Merge position must be adjacent to
+its selector. A moving argument can be pronounced elsewhere, and `store_remnant`
+retains both intervals if a subpart of that argument also moves. The guard
+requires that the two chains expose distinct licensees. [Parsing remnant
+movement](examples/charts.qvr.md#remnant-movement)
 
 ```qvr
 #! The status of the selector determines which arguments it can take. For a
@@ -108,12 +109,11 @@ export deduction signature SpecifierIsland
 
 ## The domain of Move
 
-The Shortest Move Constraint (SMC) requires that the exposed licensees in each
-store be distinct. Suppose an intermediate Move exposes a licensee that another
-mover already bears. Sending the resulting store through `pool` excludes this
-derivation on the same grounds as a Merge that brings two such movers together.
-The signatures `Standard` and `DirectionalMG` abbreviate two common combinations
-of the rules.
+The Shortest Move Constraint (SMC) requires distinct exposed licensees in each
+store. If an intermediate Move reveals a licensee that another mover already
+bears, applying `pool` to the resulting store excludes the derivation. The same
+check applies after Merge. `Standard` and `DirectionalMG` both include this
+constraint. [Locality in the chain operations](chains.qvr.md#locality)
 
 ```qvr
 #! Find a matching chain in either slot. At an intermediate landing site,
@@ -167,12 +167,13 @@ export deduction signature Rightward
 ## Adjuncts and conjuncts
 
 An adjunct checks its own feature, preserving the category of the host.
-Coordination requires that the two conjuncts agree in their saturated categories
-and that their pending movers agree in both feature sequence and interval. With
-two movers, the same pairing is possible in either store order. Requiring the
-intervals to match restricts recognition to shared occurrences, while the [chain
+Coordination requires that saturated conjuncts agree in category and that
+pending movers agree in both feature sequence and interval, with either
+permutation allowed when two movers are present. Agreement in interval means the
+gaps share an occurrence in the input. The [chain
 operations](coordination.qvr.md) also permit identification on the basis of
-features alone.
+features alone. [A single wh phrase for two
+gaps](examples/charts.qvr.md#a-single-wh-phrase-for-two-gaps)
 
 ```qvr
 #! A modifier can move as a whole, though its internal movers cannot escape. The

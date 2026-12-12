@@ -38,12 +38,11 @@ and datives ranks 0, 1, and 2, for instance, puts the nominative first, since a
 lower number takes precedence. Phrases with the same rank retain their relative
 order in the tree.
 
-A related question concerns which occurrence of a phrase to pronounce if it
-moves more than once. Here we pronounce the highest occurrence. For a phrase
-whose last licensee is persistent, the position recorded by `Site` is thus
-provisional, since attraction by a higher licensor will render that position
-silent. This association between a phrase and a particular site allows two
-tokens of the same word to move independently.
+We pronounce a mover at its highest landing site. For a phrase whose last
+licensee is persistent, the position recorded by `Site` is provisional, since
+attraction by a higher licensor renders that position silent. Because sites
+identify tokens, two occurrences of the same word can move independently.
+[Pronouncing a mover once](examples/persistence.qvr.md#pronouncing-a-mover-once)
 
 ```qvr
 family Plan : Type
@@ -80,13 +79,13 @@ define waiting(tail : Tail, active : D.Option[String], phrase : Phrase, xs : D.L
 
 ## Occurrences and extended occurrences
 
-An item’s next unchecked licensee determines its next ordinary occurrence. In
-the interim, the most recently checked persistent licensee on that item can
-participate in an extended occurrence. Either (i) the next ordinary occurrence
-of the item itself or (ii) an ordinary occurrence of a different item on the
-same tier blocks any further extension. Since each candidate corresponds to one
-lexical item, a single licensor cannot discharge two successive features on that
-item.
+The next unchecked licensee of an item determines its next ordinary occurrence.
+Between ordinary occurrences, its most recently checked persistent licensee can
+participate in an extended occurrence. Either the next ordinary occurrence of
+that item or an ordinary occurrence of another item on the same tier blocks
+further extension. Since each candidate corresponds to one lexical item, a
+single licensor cannot discharge successive features on the same item. [Closing
+an extension](examples/persistence.qvr.md#closing-an-extension)
 
 ```qvr
 define next_is(name : String, tail : Tail) : Bool !{} =

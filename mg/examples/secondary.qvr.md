@@ -1,11 +1,11 @@
 # Amalgams and parasitic gaps
 
-To distinguish the three configurations in [Schneider (2023), figures
-2–3](https://aclanthology.org/2023.scil-1.1/), consider how the pivot relates to
-the secondary root. A bare pivot satisfies a third selector directly, while a
-stationary pivot inside a completed clause gives rise to an amalgam. A moving
-pivot in a secondary root can complete movement only after reconnection with the
-main clause.
+The configuration of the secondary root determines how the pivot satisfies the
+selector in the main clause. A bare pivot satisfies it directly. A stationary
+pivot inside a completed clause yields an amalgam, while a moving pivot can
+complete movement only after reconnection. [Schneider (2023), figures
+2–3](https://aclanthology.org/2023.scil-1.1/) [Third
+Merge](../third.qvr.md#connecting-two-roots)
 
 ```qvr
 import mg.chains as M
@@ -111,10 +111,11 @@ test "only a matrix licensor can attract a subpart of a hidden pivot" =
 
 ## Parasitic gaps
 
-While the moving pivot `W` remains linked to its host `H`, the licensor on `V`
-can check case on `W` only if `W` has a further feature to check. Reconnection
-then permits final attraction. A mismatch involving the category of `H`, the
-selector for that category, or the intervening licensee blocks the derivation.
+While the pivot `W` remains linked to its host `H`, the licensor on `V` can
+check case on `W` provided that `W` has a further feature to check. Reconnection
+makes the pivot available for final attraction. Varying the category of `H`, the
+selector for that category, or the intervening licensee blocks the derivation at
+one of these steps. [Move3](../third.qvr.md#moving-a-bound-pivot)
 
 ```qvr
 define gap(secondary : Stack, tail : Tail, wanted : String) : D.Option[String] !{} =

@@ -1,11 +1,11 @@
 # Persistent features
 
-Which items are available to a particular licensor depends jointly on the order
-of the daughters in the dependency tree and the order of the selectors on the
-head. Since the lexical items themselves bear the licensees, we can vary the two
-conditions in [Graf and Kostyszyn's (2021) figure
-4](https://aclanthology.org/2021.scil-1.25/) independently without adding
-movement nodes to the tree.
+Which phrases a licensor can attract depends on the order of the daughters in
+the dependency tree and the order of the selectors on the head. Because a
+lexical item bears its own licensees, the tests can vary these orders
+independently while representing movement on the same tree. [Graf and
+Kostyszyn's (2021) figure 4](https://aclanthology.org/2021.scil-1.25/)
+[Persistent features and dependency trees](../dependencies.qvr.md)
 
 ```qvr
 import mg.chains as M
@@ -32,8 +32,10 @@ test "a persistent licensee can check successive licensors of the same type" =
 ## Closing an extension
 
 A mover with persistent `f` followed by `g` can check `f` twice before checking
-`g`. Once it checks `g`, however, a higher `f` licensor cannot attract it again.
-Leaving `g` unchecked would block convergence at the root.
+`g`. Checking `g` ends the extension, so a higher `f` licensor cannot attract
+the item again. Leaving `g` unchecked blocks convergence at the root.
+[Occurrences and extended
+occurrences](../dependencies.qvr.md#occurrences-and-extended-occurrences)
 
 ```qvr
 test "a subsequent occurrence on another tier closes an earlier extension" =
@@ -44,10 +46,9 @@ test "a subsequent occurrence on another tier closes an earlier extension" =
 
 ## One check per lexical item
 
-A persistent licensor must attract at least one mover and can attract several
-distinct movers. Since each mover can participate only once at that site, a
-single licensor cannot discharge two successive occurrences of the same negative
-feature on one mover.
+A persistent licensor must match at least one mover and can attract several
+distinct movers. At a given site, however, a mover can participate only once,
+even if the same negative feature occurs twice in succession on that mover.
 
 ```qvr
 test "a persistent licensor still requires a match and cannot consume two licensees on one item" =
@@ -165,11 +166,11 @@ test "an extended occurrence supersedes exactly its own earlier site" =
 
 ## A mover inside another mover
 
-Since the address of a node is a proper prefix of each of its daughters’
-addresses, tree order puts `n` before its dependent `x` when both move to the
-same site. Giving `x` a lower rank reverses just these two items. In either
-order, the pronounced remnant must exclude the occurrence of `x` that has moved
-out of it.
+When `n` and its dependent `x` move to the same site, the address of `n` is a
+proper prefix of the address of `x`, so tree order places `n` first. Ranking `x`
+lower reverses their order. In either case, the pronounced remnant must exclude
+the occurrence of `x` that has moved out of it. [What
+moves](../dependencies.qvr.md#what-moves)
 
 ```qvr
 define remnant(order : OrderOfMovement) : D.Option[String] !{} =

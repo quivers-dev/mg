@@ -1,11 +1,11 @@
 # Recognizing a string and recovering a proof
 
-Given a `Rules` record, a finite lexicon, a start category, and a list of
-tokens, `recognize` searches for a derivation of that list. A successful search
-returns one [derivation tree](derivations.qvr.md) that can be replayed with the
-original lexicon. The distinction between `Rejected` and `Unsupported` is
-whether the search exhausted its agenda or the request fell outside the domain
-of the search in the first place.
+Given a `Rules` record, a finite lexicon, a start category, and a token list,
+`recognize` tries to derive the list. On success it returns one [derivation
+tree](derivations.qvr.md) that can be replayed with the original lexicon.
+`Rejected` indicates that the agenda was exhausted, while `Unsupported`
+indicates that the request fell outside the domain of the search. [Recognition
+examples](examples/recognition.qvr.md)
 
 ```qvr
 import mg.chains as M
@@ -26,11 +26,12 @@ record Query {rules : Rules, start : String, target : String, substrings : D.Lis
 
 ## The input alphabet
 
-Each nonempty lexical exponent corresponds to one input token. Since the empty
-string represents a silent lexical entry, it cannot itself occur as an input
-token. Coding each token by its first occurrence in the input lets us treat
-repeated words alike while preserving both the token boundaries and the indices
-into the lexicon.
+A nonempty lexical exponent corresponds to one input token. The empty string
+marks a silent lexical entry and is excluded from the input alphabet. The code
+assigned to a token is the index of its first occurrence in the input, so
+repeated tokens receive the same code and lexical indices remain available for
+reconstructing the proof. [Token
+boundaries](examples/recognition.qvr.md#token-boundaries)
 
 ```qvr
 # A lexical entry spells one terminal or epsilon. A prefix-free code based on
@@ -131,15 +132,16 @@ where
 
 ## Saturation
 
-For each new expression, the search tries both argument orders with every item
-in the chart, considering each eligible mover and, if covert movement is
-available, each possible site of pronunciation. Even an empty store warrants one
-attempt at an intermediate `Cycle`, since that licensor can delete itself in the
-absence of a match.
+When the agenda yields a new expression, the search tries to merge it with the
+chart items in both argument orders, along with movement by any eligible mover
+at the available pronunciation sites. The search also tries `Cycle` when the
+store is empty, since an intermediate licensor can delete itself in the absence
+of a match.
 
-Each inference applies the same `merge` or `move_at` used to check a proof. The
-chart retains one witness per expression, so it can recover a proof but cannot
-count the alternatives.
+To validate each inference, the search calls the same `merge` and `move_at`
+functions used to check a proof. Retaining one proof per expression permits
+proof recovery and can collapse several derivations into a single chart item.
+[Silent cycles](examples/recognition.qvr.md#silent-cycles)
 
 ```qvr
 define join(rules : Rules, a : Evidence, b : Evidence, todo : D.List[Evidence]) : D.List[Evidence] !{} =
@@ -231,9 +233,9 @@ large. With `Shared`, the pronunciation of a discarded dependent might be absent
 from the input. The search returns `Unsupported` for either of these settings or
 for a nonpositive capacity.
 
-The search ranges over Merge/Move proofs. Ordered adjunction, coordination,
-third Merge, and persistent-feature dependency trees each have their own
-operations.
+The search ranges over Merge and Move. Other procedures handle [ordered
+adjunction](adjunction.qvr.md), [coordination](coordination.qvr.md), [Third
+Merge](third.qvr.md), and [persistent features](dependencies.qvr.md).
 
 ```qvr
 # Under UniqueAtMove, two movers exposing the same feature block convergence in

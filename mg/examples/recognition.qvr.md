@@ -1,12 +1,11 @@
 # Searching the same grammar
 
-The four terminals in [Harkema (2000), examples
-1–2](https://aclanthology.org/2000.iwpt-1.13/) allow us to compare two ways of
-recognizing the same string. The [Counting chart](charts.qvr.md) operates over
-intervals, while the search here operates over strings and returns a tree that
-we can replay with the original lexical entries. In interpreting a negative
-result, we distinguish rejection of the string from a request outside the domain
-of the search.
+This grammar recognizes the same string using either a chart of intervals or a
+search over strings. The search returns a tree that can be replayed with the
+original lexicon. A failed search can reflect rejection of the string or an
+input outside the domain of the procedure. [Harkema (2000), examples
+1–2](https://aclanthology.org/2000.iwpt-1.13/) [Counting
+chart](charts.qvr.md#remnant-movement) [Proof search](../recognizer.qvr.md)
 
 ```qvr
 import mg.chains as M
@@ -70,10 +69,10 @@ test "a lexical goal is possible and an unproductive silent cycle saturates" =
 
 ## Token boundaries
 
-The two tokenizations here yield the same sequence of characters when
-concatenated, though only one matches the lexical entries of the grammar.
-Recognizing just that tokenization requires the search to preserve the
-boundaries between tokens.
+Concatenating two distinct tokenizations gives the same sequence of characters,
+though the grammar accepts only one. To distinguish them, the search must
+preserve the boundaries between tokens. [Encoding the input
+alphabet](../recognizer.qvr.md#the-input-alphabet)
 
 ```qvr
 define ambiguous_spelling(first : String, second : String) : Bool !{} =
@@ -96,11 +95,12 @@ test "tokens with identical concatenations are not interchangeable" =
 
 ## A bound on repeated licensees
 
-Two simultaneous case movers prevent convergence under `UniqueAtMove`, while
-`Capacity(2)` allows either mover to be chosen first. Replaying the resulting
-proofs with the original rules checks the predictions of the search
-independently of its internal coding of the tokens. Removing the bound
-altogether places the grammar outside the domain of the search.
+Two simultaneous case movers block convergence under `UniqueAtMove`, while
+either mover can be chosen first under `Capacity(2)`. Replaying each returned
+proof checks the recognizer's predictions against the original rules. A grammar
+with an unbounded number of movers per feature falls outside the domain of the
+search. [Finiteness of the
+chart](../recognizer.qvr.md#what-guarantees-a-finite-chart)
 
 ```qvr
 define duplicate(limit : Locality, first : String, second : String) : D.Option[String] !{} =
@@ -153,11 +153,10 @@ nominal of its own class, 1 or 2, and a recursive verb incorporates the head of
 its clausal complement before selecting that nominal. The sequence of verbs thus
 precedes a matching sequence of nominals.
 
-The indices of the leaves follow the order of the lexical entries. Entry 0 is
-the empty clause, 1 and 2 are silent complementizers, 3–6 are verbs, and 7 and 8
-are nominals. The [independent
-check](../../checks/test_mg_formalisms.py) varies the verbal and
-nominal choices independently through length two.
+The leaves are indexed by their positions in the lexicon. Entry 0 is the empty
+clause, 1 and 2 are silent complementizers, 3–6 are verbs, and 7 and 8 are
+nominals. The [independent check](../../checks/test_mg_formalisms.py) varies the
+verbal and nominal choices independently through length two.
 
 ```qvr
 export define realize_copy(proof : Tree) : D.Option[String] !{} =

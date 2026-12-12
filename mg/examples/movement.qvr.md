@@ -1,9 +1,9 @@
 # Selection and successive movement
 
-Extending `M.Move` gives this grammar both the movement rules and the selection
-and completion rules inherited from `M.Merge`. The two generated slots
-illustrate how a grammar can distinguish the features of different movers,
-though the chart here provides an interval for only one mover at a time.
+Extending `M.Move` adds movement to the selection and completion rules inherited
+from `M.Merge`. This grammar distinguishes two kinds of licensee using separate
+slots, though each chart item records the interval of at most one mover.
+[One-mover deduction signatures](../../mg.qvr.md#selection-and-movement)
 
 ```qvr
 import mg as M
@@ -50,10 +50,10 @@ program derivations : Word -> Count
 
 ## Order and the last licensee
 
-Reversing the order of the verb and its argument changes which of the two
-directional entries can combine with that argument. For a wh word that must also
-check case, both steps of Move are necessary, since an outstanding requirement
-prevents the chart from deriving a complete goal.
+The order of the verb and its argument determines which directional entry can
+combine with that argument. When a wh word must also check case, omitting either
+step of Move leaves a requirement unchecked and prevents a complete goal. [A
+chart for simultaneous movers](../chart.qvr.md)
 
 ```qvr
 test "selection respects direction" [numbers=float64] =

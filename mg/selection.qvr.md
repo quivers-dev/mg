@@ -1,11 +1,11 @@
 # Lexical selection and agreement
 
-In the analysis of [Torr (2018), §§3.1–3.3](https://aclanthology.org/P18-1055/),
-a structure-building feature such as case can have several subcategories, e.g.
-nominative and accusative. A single exponent may have both properties.
-Conversely, a subject and an object that differ in case still compete for a
-single mover slot, as illustrated in the [agreement
-tests](examples/agreement.qvr.md).
+Case is a structure-building feature with subcategories such as nominative and
+accusative. An exponent may bear both properties. The subcategories constrain
+checking while leaving the base feature unchanged, so a subject and an object
+with different case values can still compete for the same mover slot. [Torr
+(2018), §§3.1–3.3](https://aclanthology.org/P18-1055/) [Agreement and
+locality](examples/agreement.qvr.md#agreement-and-locality)
 
 ```qvr
 export family Requirement : Type deriving (Eq)
@@ -73,10 +73,12 @@ export define allows(positive : Marks, negative : Marks) : Bool !{} =
 ## Percolation
 
 A variable on the checking feature determines which later features inherit the
-information just checked. Since the scope of a variable is a single lexical
-entry, copying it to another entry would introduce a dependency that the grammar
-did not specify. Thus the union operation copies only properties and
-requirements, suppressing duplicates.
+information checked at this step. Since a variable is scoped to a lexical entry,
+the union operation copies only properties and requirements, suppressing
+duplicates. [Inheriting
+finiteness](examples/agreement.qvr.md#inherited-finiteness) [Where annotations
+appear in the feature
+stack](chains.qvr.md#structure-building-features-and-subcategories)
 
 ```qvr
 define coindexed(positive : Marks, target : Marks) : Bool !{} =

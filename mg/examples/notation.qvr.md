@@ -1,9 +1,10 @@
 # Reading a small lexicon
 
-After opening the notation, we can compare the result of interpreting a
-quotation with the stack obtained by applying the constructors directly. The
-placement of parentheses matters, since moving a minus feature outside a
-selector would license the projection at the wrong point in the derivation.
+We compare the stack returned by quoting a feature sequence with the same stack
+built from constructors. Moving a minus feature outside a selector changes the
+scope of the features, so checking rejects the resulting parenthesization.
+[Feature notation and
+polarity](../notation.qvr.md#reading-direction-and-polarity)
 
 ```qvr
 import mg.notation as N
@@ -26,10 +27,10 @@ test "the notation preserves feature order and polarity" =
 
 ## Running a rule
 
-Reversing the arrow reverses the order of a head and its saturated argument,
-while changing the polarity of the feature prevents convergence. In the wh
-derivation, a successful Move depends on the quoted licensee being available for
-attraction.
+Reversing the arrow changes the order of a head and its saturated argument.
+Changing the feature's polarity prevents convergence. In the wh derivation, Move
+succeeds when the quoted licensee is available for attraction. [Chain
+operations](../chains.qvr.md#move)
 
 ```qvr
 define clause(head : N.Sequence.Term, arg : N.Sequence.Term) : D.Option[String] !{} =
