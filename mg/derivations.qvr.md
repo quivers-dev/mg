@@ -70,11 +70,12 @@ functions, `derive` is a deterministic bottom-up evaluation, and under
 `Capacity(k)` the feature component of the expression it assigns to a subtree
 ranges over a finite set: the head's features derive from a suffix of a lexical
 feature sequence, and the store holds at most $k$ chains per licensee, each
-likewise drawn from a finite set. Ignoring strings, `derive` is thus a
-bottom-up tree automaton, and the proofs that `realize` accepts for a given
-lexicon form a
+likewise drawn from a finite set. Ignoring strings, `derive` thus behaves as
+a bottom-up tree automaton with finitely many states, which suggests that the
+proofs that `realize` accepts for a given lexicon form a
 [regular tree language](https://en.wikipedia.org/wiki/Regular_tree_grammar),
-even though the strings they derive need not form a context-free language.
+though the strings they derive need not form a context-free language. We do
+not prove this for every setting of the rules.
 
 `Tree` derives a fold, so other interpretations of the same proof can be
 defined without writing the recursion again. The
