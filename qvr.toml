@@ -9,4 +9,4 @@ modules = [
 ]
 
 [dependencies]
-grammar = "0.2.0"
+grammar = "0.3.0"
