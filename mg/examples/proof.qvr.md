@@ -20,6 +20,7 @@ while the second is a specifier and precedes it.
 import grammar.derivation as V
 import mg.chains as M
 import mg.derivations as T
+import mg.memory as S
 import std.data as D
 open M
 
@@ -130,6 +131,52 @@ define choices() : Bool !{} =
 test "projection retains operation choices without requiring successful realization" =
     expect choices()
     expect spell(unchecked()) == D.None
+```
+
+## Computing the alignment
+
+The locations supplied by hand above are determined by the proof and the
+lexicon, and `mg.memory.locate` computes them. For the proof of *who it it*,
+the computed tree has the same leaves, with the same locations, as the tree
+located by hand, and so the two align identically with an input of three
+tokens. Since a location is a claim about the derived string, `locate` is
+defined only for a proof that converges, and it returns `D.None` for the
+unchecked tree of the previous section.
+
+```qvr
+define computed() : Bool !{} =
+    let rules <- standard()
+    let entries <- lexicon()
+    let original <- proof()
+    let unlocated <- T.project(original)
+    let by_hand <- V.map_locations[T.ProofStep](unlocated, locate)
+    let automatic <- S.locate(rules, entries, "c", original)
+    case automatic
+        D.Some(tree) =>
+            let expected <- V.align[T.ProofStep](by_hand, 3)
+            let actual <- V.align[T.ProofStep](tree, 3)
+            let same_input <- same_alignment(actual, expected)
+            let expected_leaves <- V.leaves[T.ProofStep](by_hand)
+            let actual_leaves <- V.leaves[T.ProofStep](tree)
+            let same_leaves <- D.List.eq[V.Occurrence[T.ProofStep]](same_occurrence, actual_leaves, expected_leaves)
+            return same_input && same_leaves
+        _ =>
+            return false
+
+define rejected() : Bool !{} =
+    let rules <- standard()
+    let entries <- lexicon()
+    let tree <- unchecked()
+    let automatic <- S.locate(rules, entries, "c", tree)
+    case automatic
+        D.None =>
+            return true
+        _ =>
+            return false
+
+test "the computed locations agree with the alignment given by hand" =
+    expect computed()
+    expect rejected()
 ```
 
 For the uses of a located tree, namely the order in which a top-down
