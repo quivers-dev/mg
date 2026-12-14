@@ -24,6 +24,14 @@ Each function returns `D.None` for a proof that fails to converge at the start
 category, so a measure is only ever reported for a derivation that the
 [chain operations](chains.qvr.md) license.
 
+These measures are read off a completed proof. The outdex of a node is the step
+at which the parser finishes working on it, and that step is fixed only once the
+whole derivation is, so `memory` reports what a parser following the given
+derivation would have had to hold, not what an incremental parser holds at a
+given prefix of the string, where several derivations remain open. A measure
+over prefix states would need the parser's agenda, which records every analysis
+still under consideration, and not a single proof.
+
 ```qvr
 import grammar.derivation as V
 import mg.chains as M
