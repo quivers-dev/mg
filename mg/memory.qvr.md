@@ -18,7 +18,7 @@ checked against a lexicon. It provides (i) `ranks` and `locate`, which recover
 the position of every leaf in the derived string, including repeated and silent
 leaves; (ii) `annotate`, which assigns each node its index and outdex; (iii)
 `displacements`, which pairs each moving subtree with the Move node at which it
-lands for the last time; and (iv) `measure`, which reports the tenure-based and
+lands for the last time; and (iv) `memory`, which reports the tenure-based and
 size-based measures of [Graf, Monette, & Zhang (2017)](https://doi.org/10.15398/jlm.v5i1.157).
 Each function returns `D.None` for a proof that fails to converge at the start
 category, so a measure is only ever reported for a derivation that the
@@ -743,7 +743,7 @@ define index_of(address : D.List[Int], visits : D.List[Visit]) : D.Option[Int] !
 
 #! The difference between the index of a mover and the index of the Move node
 #! at which it lands.
-export define size(visits : D.List[Visit], dependency : Displacement) : D.Option[Int] !{} =
+export define dependency_size(visits : D.List[Visit], dependency : Displacement) : D.Option[Int] !{} =
     let Landed(root, target) = dependency
     let low <- index_of(root, visits)
     let high <- index_of(target, visits)
@@ -770,7 +770,7 @@ define sizes(visits : D.List[Visit], dependencies : D.List[Displacement], best :
         D.Nil =>
             return D.Some((best, sum, count))
         D.Cons(dependency, rest) =>
-            let s <- size(visits, dependency)
+            let s <- dependency_size(visits, dependency)
             case s
                 D.Some(n) =>
                     sizes(visits, rest, select(n > best, n, best), sum + n, count + 1)
@@ -778,7 +778,7 @@ define sizes(visits : D.List[Visit], dependencies : D.List[Displacement], best :
                     return D.None
 
 #! The tenure-based and size-based measures of a converging proof.
-export define measure(rules : Rules, lexicon : D.List[T.Entry], start : String, proof : T.Tree) : D.Option[Memory] !{} =
+export define memory(rules : Rules, lexicon : D.List[T.Entry], start : String, proof : T.Tree) : D.Option[Memory] !{} =
     let visits <- annotate(rules, lexicon, start, proof)
     let dependencies <- displacements(rules, lexicon, start, proof)
     case (visits, dependencies)

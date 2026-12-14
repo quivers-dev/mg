@@ -247,7 +247,7 @@ the subject, and its only mover is that subject.
 define summary(proof : T.Tree, start : String) : D.Option[D.List[Int]] !{} =
     let rules <- standard()
     let entries <- lexicon()
-    let result <- S.measure(rules, entries, start, proof)
+    let result <- S.memory(rules, entries, start, proof)
     case result
         D.Some(m) =>
             return D.Some(D.Cons(m.max_tenure, D.Cons(m.sum_tenure, D.Cons(m.payload, D.Cons(m.movers, D.Cons(m.max_size, D.Cons(m.sum_size, D.Nil)))))))
@@ -391,7 +391,7 @@ define covert_summary() : D.Option[D.List[Int]] !{} =
     let rules <- covert_rules()
     let entries <- covert_lexicon()
     let proof <- in_situ()
-    let result <- S.measure(rules, entries, "s", proof)
+    let result <- S.memory(rules, entries, "s", proof)
     case result
         D.Some(m) =>
             return D.Some(D.Cons(m.max_tenure, D.Cons(m.sum_tenure, D.Cons(m.payload, D.Cons(m.movers, D.Cons(m.max_size, D.Cons(m.sum_size, D.Nil)))))))
@@ -432,7 +432,7 @@ second `w`. The derived string *w n v* has three words for four leaves.
 The second `w` has no rank, and `locate` leaves its tip `Unlocated`, so that
 `grammar.derivation.align` reports the address of the unpronounced leaf. The
 order of the top-down parse is undefined for this proof, and `annotate` and
-`measure` return `D.None` for it, though the dependency of the pronounced `w`
+`memory` return `D.None` for it, though the dependency of the pronounced `w`
 is still recorded.
 
 ```qvr
@@ -474,7 +474,7 @@ define shared_summary() : Bool !{} =
     let entries <- shared_lexicon()
     let proof <- shared_proof()
     let visits <- S.annotate(rules, entries, "s", proof)
-    let result <- S.measure(rules, entries, "s", proof)
+    let result <- S.memory(rules, entries, "s", proof)
     case (visits, result)
         (D.None, D.None) =>
             return true
