@@ -1,11 +1,21 @@
 # Persistent features
 
-Which phrases a licensor can attract depends on the order of the daughters in
-the dependency tree and the order of the selectors on the head. Because a
-lexical item bears its own licensees, the tests can vary these orders
-independently while representing movement on the same tree. [Graf and
-Kostyszyn's (2021) figure 4](https://aclanthology.org/2021.scil-1.25/)
-[Persistent features and dependency trees](../dependencies.qvr.md)
+A [persistent feature](../dependencies.qvr.md) changes how many times a
+licensor or a licensee can be checked, and its effects depend on the order of
+the selectors on a head and of the daughters in the dependency tree. This
+example varies those factors one at a time on small trees. Since each lexical
+item bears its own licensees, the same tree can be tested with ordinary and
+persistent features on the mover, on the attracting head, or on both. The
+configurations follow those of
+[Graf & Kostyszyn (2021, Figure 4)](https://doi.org/10.7275/2dfv-v219).
+
+## A persistent licensee
+
+In the simplest tree, *left* selects *who* and bears one or more licensors.
+With the persistent licensee `Repeat("f", End)`, *who* can be checked by one
+licensor for $f$ or by two in succession. An ordinary licensee cannot be
+checked by two. Persistence does not make a licensee optional: the mover must
+find at least one licensor of the right name.
 
 ```qvr
 import mg.chains as M
@@ -31,11 +41,11 @@ test "a persistent licensee can check successive licensors of the same type" =
 
 ## Closing an extension
 
-A mover with persistent `f` followed by `g` can check `f` twice before checking
-`g`. Checking `g` ends the extension, so a higher `f` licensor cannot attract
-the item again. Leaving `g` unchecked blocks convergence at the root.
-[Occurrences and extended
-occurrences](../dependencies.qvr.md#occurrences-and-extended-occurrences)
+A mover with a persistent ${-}f$ followed by ${-}g$ can be attracted by two
+licensors for $f$ and then by one for $g$. Once $g$ has been checked, the
+mover is no longer active for $f$, and a higher licensor for $f$ finds nothing
+to attract. If no licensor checks $g$, the tree is rejected at the root (see
+[occurrences and extended occurrences](../dependencies.qvr.md#occurrences-and-extended-occurrences)).
 
 ```qvr
 test "a subsequent occurrence on another tier closes an earlier extension" =
@@ -46,9 +56,10 @@ test "a subsequent occurrence on another tier closes an earlier extension" =
 
 ## One check per lexical item
 
-A persistent licensor must match at least one mover and can attract several
-distinct movers. At a given site, however, a mover can participate only once,
-even if the same negative feature occurs twice in succession on that mover.
+A persistent licensor `All("f", …)` requires at least one match and has no
+upper limit on the number of distinct movers that it attracts. But each mover
+takes part only once at a given licensor. A mover with two successive
+licensees ${-}f\ {-}f$ thus needs two licensors, persistent or otherwise.
 
 ```qvr
 test "a persistent licensor still requires a match and cannot consume two licensees on one item" =
@@ -60,10 +71,13 @@ test "a persistent licensor still requires a match and cannot consume two licens
 
 ## Multiple wh movement
 
-A single persistent licensor can check wh on both the subject and the object,
-while its nonpersistent counterpart cannot. Exchanging the daughters changes
-which argument corresponds to each selector, leading to a failure of selection
-even with the persistent licensor.
+With *who* and *whom* both bearing ${-}\mathit{wh}$, one persistent licensor on
+*loves* checks both, and an ordinary licensor, which requires exactly one
+match, rejects the tree. The third assertion interchanges the daughters. The
+selectors of the verb then meet arguments of the wrong categories, and the
+tree fails at selection whatever its licensors are. In the last assertion, the
+object's licensee is persistent as well, and it is attracted a second time by
+a higher ordinary licensor.
 
 ```qvr
 define two(first : Tail, second : Tail, stack : Stack, order : Bool) : Bool !{} =
@@ -87,10 +101,15 @@ test "a persistent licensor can match different movers at one site" =
 
 ## Dominance among features
 
-A licensor can attract only movers in arguments selected before the licensor’s
-position in the stack. The last derivation introduces a second mover on a
-previously active tier, testing the prediction that this new ordinary occurrence
-should block any further extension higher in the tree.
+A licensor attracts only movers that are already in the store when it is
+reached, that is, movers inside arguments selected earlier on the same head or
+lower in the tree. A persistent licensor that precedes the selector for the
+subject thus cannot check the subject's licensee and can check the object's.
+
+The last assertion tests how an extension ends. The object, with a persistent
+licensee, is attracted once below the subject. The subject then adds an
+ordinary occurrence at the persistent licensor, which attracts the object for
+the last time, and the higher ordinary licensor finds no mover.
 
 ```qvr
 test "a plus feature cannot see a later argument on its own head" =
@@ -101,17 +120,20 @@ test "a plus feature cannot see a later argument on its own head" =
 
 ## Choosing an order for jointly attracted phrases
 
-Consider a verb that selects an accusative object `A`, a dative object `D`, and
-a nominative subject `N`, in that order. If all three arguments move to the same
-position, the two hypotheses in [Graf and Kostyszyn (2021),
-§4](https://aclanthology.org/2021.scil-1.25/) make different predictions. Tree
-order yields `N D A`, while ranking nominative before accusative before dative
-yields `N A D`.
+Consider a verb that selects an accusative object *A*, a dative object *D*,
+and a nominative subject *N*, in that order, and attracts all three to one
+position. The two hypotheses that
+[Graf & Kostyszyn (2021, §3.2)](https://doi.org/10.7275/2dfv-v219) raise make
+different predictions here. Tree order yields *N D A*, while ranking
+nominative before accusative before dative yields *N A D*.
 
-Assigning the objects equal rank tests the convention adopted here that ties
-preserve tree order. The [independent
-comparison](../../checks/test_mg_formalisms.py) considers all 27
-assignments of three ranks to the three arguments.
+The remaining assertions cover the boundary cases of the definition. Equal ranks for the
+two objects fall back on tree order. A list of ranks that does not cover the
+lexicon makes the result undefined, and a tree that `accepts` rejects, here
+because an ordinary licensor finds three movers, is rejected under either
+order. An independent comparison in
+[`checks/test_mg_formalisms.py`](../../checks/test_mg_formalisms.py) covers all
+27 assignments of three ranks to the three arguments.
 
 ```qvr
 define three(order : OrderOfMovement, licensing : Stack) : D.Option[String] !{} =
@@ -139,11 +161,16 @@ test "dependency order and case rank differ on the two objects" =
 
 ## Pronouncing a mover once
 
-Though both `A` and `B` check the lower licensor, only `B` bears a persistent
-licensee. Thus when a higher licensor attracts `B` again, `B` is pronounced
-above `h` and `A` remains at the lower site. Giving both items the same
-pronunciation tests whether the grammar can suppress the lower occurrence of `B`
-without also suppressing `A`.
+Both the subject *A* and the object *B* are attracted by the persistent
+licensor on *v*, but only *B* has a persistent licensee. When the higher head
+*h* attracts *B* again, *B* is pronounced above *h*, and *A* stays at the
+lower position: *B h A v*. A second higher licensor changes nothing, since the
+subject's arrival at the lower licensor has already ended the extension.
+
+Giving both arguments the pronunciation *w* checks that the lower occurrence
+of the object is silenced by its identity and not by its string, since the
+result contains *w* twice. The final two controls leave a higher licensor
+without a mover and a licensee without a licensor.
 
 ```qvr
 define highest(subject : String, obj : String, feature : Tail, higher : Stack) : D.Option[String] !{} =
@@ -166,11 +193,11 @@ test "an extended occurrence supersedes exactly its own earlier site" =
 
 ## A mover inside another mover
 
-When `n` and its dependent `x` move to the same site, the address of `n` is a
-proper prefix of the address of `x`, so tree order places `n` first. Ranking `x`
-lower reverses their order. In either case, the pronounced remnant must exclude
-the occurrence of `x` that has moved out of it. [What
-moves](../dependencies.qvr.md#what-moves)
+When *n* and its dependent *x* both move to the same position, tree order
+places *n* first, because the address of *n* is a proper prefix of that of
+*x*. Ranking *x* lower reverses them. In either case the pronounced remnant is
+*n* alone, without the occurrence of *x* that has moved out of it (see
+[what moves](../dependencies.qvr.md#dependency-trees-and-what-moves)).
 
 ```qvr
 define remnant(order : OrderOfMovement) : D.Option[String] !{} =
@@ -186,3 +213,11 @@ test "a remnant precedes its own submover only under the corresponding order" =
     expect remnant(order=TreeOrder) == D.Some("nxv")
     expect remnant(order=ByRank(D.Cons(0, D.Cons(1, D.Cons(2, D.Nil))))) == D.Some("xnv")
 ```
+
+For repeated attraction within the chain operations, where an intermediate
+landing site is marked on the licensor instead of the licensee, see
+[movement through an intermediate position](recognition.qvr.md#movement-through-an-intermediate-position).
+
+## References
+
+- Graf, T., & Kostyszyn, K. (2021). Multiple wh-movement is not special: The subregular complexity of persistent features in Minimalist Grammars. *Proceedings of the Society for Computation in Linguistics 2021*, 275–285. [doi:10.7275/2dfv-v219](https://doi.org/10.7275/2dfv-v219)

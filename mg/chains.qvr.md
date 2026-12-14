@@ -1,11 +1,62 @@
-# Chains, selection and movement
+# Chains, selection, and movement
 
-A chain pairs a yield with the sequence of features that remain to be checked.
-In `Expr`, one chain is distinguished as the head, and the others are available
-for movement. Pass the selector first to `merge` and the expression to be
-updated to `move`. Either operation returns `D.None` when its licensing
-conditions fail. To fix the lexicon and the rules for an entire proof, use the
-[derivation interpreter](derivations.qvr.md).
+The original definition of a
+[minimalist grammar](https://en.wikipedia.org/wiki/Minimalist_grammar) builds
+trees: Merge joins two trees, and Move raises a subtree to the root
+([Stabler, 1997](https://doi.org/10.1007/BFb0052152)). Most of each tree is
+inert once it has been built, since later steps can see only the features of
+its head and of the subtrees that still have to move.
+[Stabler & Keenan (2003)](https://doi.org/10.1016/S0304-3975(01)00351-6) thus
+replace the tree with a tuple of *chains*, each pairing a string with the
+features it has yet to check, and restate Merge and Move as inference rules
+over such tuples.
+
+This module implements that chain-based formulation as functions on values of
+type `Expression`. The function `merge` takes the selector first and the
+selected expression second, `move_at` takes the expression to be updated, and
+each returns `D.None` when its licensing conditions fail. A `Rules` record
+sets the conditions that differ across proposals in the literature: (i) which
+side of a selector an argument occupies; (ii) how many chains may compete for
+one licensor; (iii) whether a specifier or adjunct is transparent to
+extraction; and (iv) whether head movement, covert movement, and rightward
+movement are available. To fix a lexicon and the rules for an entire proof, use
+the [derivation interpreter](derivations.qvr.md).
+
+## Features and lexical items
+
+A minimalist grammar is a tuple $G = (\Sigma, B, \mathrm{Lex}, c)$ of a
+vocabulary $\Sigma$, a finite set $B$ of base features, a finite lexicon
+$\mathrm{Lex}$, and a start category $c \in B$. Each $f \in B$ gives rise to
+four *syntactic features*: the category $f$, the selector ${=}f$, the licensor
+${+}f$, and the licensee ${-}f$. A lexical item pairs a string with a feature
+sequence of the form
+
+$$
+\gamma \in \{{=}f, {+}f : f \in B\}^{*} \cdot B \cdot \{{-}f : f \in B\}^{*},
+$$
+
+that is, the selectors and licensors that the item checks as a head, then its
+category, then the licensees that its maximal projection checks by moving.
+
+The two families below split this sequence at the category. A `Stack` is the
+positive part and ends in `Cat(f, tail)`, and a `Tail` is the sequence of
+licensees that follows the category. Thus the lexical item
+$\textit{who} :: d\ {-}\mathit{wh}$ has the stack
+`Cat("d", Lce("wh", End))`, and the head ${=}d\ {+}\mathit{wh}\ c$ has the
+stack `Sel(ByStatus, Separate, "d", Lic(Overt, "wh", Cat("c", End)))`. The
+[feature notation](notation.qvr.md) writes such stacks in a form close to the first of each pair.
+
+The remaining constructors extend this core. On a selector, `Side` fixes the
+direction of selection and `Incorporation` requests head movement; on a
+licensor, `Strength` distinguishes overt from covert checking. `Valued`,
+`Temporary`, and `Cycle` are licensors that record a value on the chain they
+check or leave its licensee in place (see
+[case valuation](#case-valuation)). `All` and `Repeat` are the persistent
+licensor and licensee of [dependency interpretation](dependencies.qvr.md);
+`Adj` and `Deferred` belong to [adjunction](adjunction.qvr.md); `Seek` and
+`Pivot` to [Third Merge](third.qvr.md); `Hypothesis` to
+[missing expressions](hypotheses.qvr.md); and `Annotated` and `Specified` carry
+the [subcategories](selection.qvr.md) of a feature.
 
 ```qvr
 import std.data as D
@@ -50,15 +101,31 @@ export family Stack : Type deriving (Eq)
     constructor Annotated : P.Marks * Stack -> Stack
 ```
 
-## Pronouncing a constituent
+## Expressions
 
-A head can incorporate into a higher head, leaving its dependents in place. To
-determine what stays behind, we keep the material to either side of the head
-separate from the head itself.
+An *expression* is a head chain together with the chains that are waiting to
+move. Following Stabler & Keenan, we write
 
-A second distinction concerns the pronunciation of a mover. A `Pending` mover
-can still be pronounced at a higher site, while a `Fixed` mover has already been
-pronounced, even if its pronunciation was the empty string.
+$$
+\langle s \cdot \gamma,\ \alpha_1, \ldots, \alpha_k \rangle,
+\qquad \alpha_i = t_i : \delta_i,
+$$
+
+where $s$ is the string of the head chain, $\gamma$ is its remaining feature
+sequence, each $\alpha_i$ is a mover with string $t_i$ and remaining licensees
+$\delta_i \neq \epsilon$, and the dot is $::$ for a lexical expression and $:$
+for a derived one. The constructor `Expr` has one field for each of these four
+components: the Boolean is true for a lexical expression, and the list of
+`Mover` values is the *store* $\alpha_1, \ldots, \alpha_k$.
+
+Two refinements of the string components are needed for the extensions below.
+First, a head can incorporate into a higher head and leave its dependents in
+place, and so a `Yield` keeps the material to the left of the head, the head
+itself, and the material to its right apart, as a triple $(l, h, r)$ whose
+*surface* is $l\,h\,r$. Second, a mover records whether it has been pronounced.
+A `Pending` mover carries its string and will be pronounced where it lands; a
+`Fixed` mover has been pronounced at an earlier position, and what remains in
+the store is only its features.
 
 ```qvr
 #! Keep track of the lexical head until selection of the entire phrase.
@@ -82,21 +149,43 @@ export family Expression : Type deriving (Eq)
 ## Choosing the rules
 
 The rules determine both where an argument merges and which movers a licensor
-can attract. Under `standard()`, the structural status of the selector
-determines argument order, and attraction requires a unique match. [Schneider
-(2023), figure 1](https://aclanthology.org/2023.scil-1.1/)
+can attract. A `Rules` record varies these choices independently, and three
+presets fix them as particular proposals do:
 
-The grammar `head_initial()` places arguments to the right of the selector,
-following [Fowlie and Koller (2017), §2.1](https://aclanthology.org/W17-6202/).
-The `directional()` grammar combines explicit direction of selection with
-specifier islands. [Torr and Stabler (2016), figures
-2–3](https://aclanthology.org/W16-3301/)
+- `standard()` is the grammar of Stabler & Keenan as
+  [Schneider (2023, Figure 1)](https://doi.org/10.7275/vdc6-2286) states it:
+  the status of the selector determines argument order, and attraction requires
+  a unique match;
+- `head_initial()` places every argument to the right of its selector,
+  following [Fowlie & Koller (2017, §2.1)](https://aclanthology.org/W17-6202/);
+- `directional()` combines selectors that state their direction with specifier
+  islands, following
+  [Torr & Stabler (2016, Figures 2–3)](https://aclanthology.org/W16-3301/).
 
-A `Rules` record lets us vary these choices independently. Under `Flexible`, a
-selector can specify a direction or leave it to `ByStatus`. The bound in
-`Capacity(k)` applies separately to each exposed feature, so the total number of
-movers can exceed `k`. For a particular proof, `Unrestricted` removes the bound
+The `order` field determines the side on which a selector with direction $d$
+places its argument, as a partial function of $d$ and of whether the selector
+is lexical. The table gives this function, which `direction` implements. Merge
+fails for a combination marked as undefined.
+
+| `order` | `ByStatus`, lexical | `ByStatus`, derived | `OnLeft` | `OnRight`, lexical | `OnRight`, derived |
+|---|---|---|---|---|---|
+| `Structural` | right | left | (undefined) | (undefined) | (undefined) |
+| `HeadInitial` | right | right | (undefined) | (undefined) | (undefined) |
+| `Directional` | (undefined) | (undefined) | left | right | (undefined) |
+| `Flexible` | right | left | left | right | right |
+
+The `locality` field bounds the store. Under `UniqueAtMove`, a licensor must
+find exactly one matching chain. `Capacity(k)` also rejects any derived
+expression in which more than $k$ chains expose the same licensee, and so with
+$k = 1$ it excludes competing movers as soon as they arise instead of when a
+licensor looks for them. The bound applies separately to each exposed feature,
+so the total number of movers can exceed $k$. `Unrestricted` removes the bound
 without imposing a preference among matching movers.
+
+The `specifiers` field is the extraction policy for a derived selector's
+argument (see [extraction across a boundary](#extraction-across-a-boundary)),
+and the three Boolean fields enable head movement, covert movement, and
+rightward movement.
 
 ```qvr
 export family Order : Type
@@ -141,10 +230,19 @@ export define surface(parts : Yield) : String !{} =
 ## Structure-building features and subcategories
 
 A feature can have subcategories that restrict checking without determining
-which mover slot a phrase occupies. [Selectional requirements](selection.qvr.md)
-take the form `Annotated` on a selector, licensor, or category and `Specified`
-on a licensee. When the checking head bears a variable, the traversal visits
-each remaining position coindexed with that variable.
+which mover slot a phrase occupies. Case is the standard instance: nominative
+and accusative are subcategories of one licensee, so a subject and an object
+with different case values still compete for the same licensor.
+[Selectional requirements](selection.qvr.md) take the form `Annotated` on a
+selector, licensor, or category and `Specified` on a licensee.
+
+The functions below separate an annotation from the feature it marks.
+`unmark` and `expose` return the marks on the first feature of a stack or tail
+together with the unmarked remainder, where `expose` also skips the record of
+earlier checking that [case valuation](#case-valuation) leaves on a tail. When
+the checking feature bears a variable, `carry` passes the checked information
+to each remaining position that is coindexed with that variable (see
+[percolation](selection.qvr.md#percolation)).
 
 ```qvr
 # Each annotation applies to one feature. Two chains compete under the Shortest
@@ -220,12 +318,20 @@ define carry(positive : P.Marks, negative : P.Marks, stack : Stack) : Stack !{} 
 
 ## Convergence
 
-A derivation converges once the head projects the designated start category and
-all other requirements have been met. An outstanding mover, an unsatisfied
-selectional requirement, or a remaining licensee on the start head blocks
-convergence. For a grammar with several start categories, test convergence at
-each category in turn. [Proof-checking
-tests](examples/conformance.qvr.md#proof-checking)
+A derivation *converges* at a start category $c$ when its head chain has
+checked everything but $c$ and its store is empty:
+
+$$
+\frac{\langle s \cdot c \rangle}{s \in L(G)}
+$$
+
+An outstanding mover, an unsatisfied selector or licensor, or a remaining
+licensee on the head blocks convergence. A lexical item can itself converge,
+which is how a grammar derives a one-word sentence or, with a silent item of
+the start category, the empty string. For a grammar with several start
+categories, test convergence at each category in turn. The
+[proof-checking tests](examples/conformance.qvr.md#proof-checking) vary each of
+these conditions.
 
 ```qvr
 #! A lexical item can itself project the start category, provided that it has
@@ -254,11 +360,30 @@ export define attach(side : Side, parts : Yield, text : String) : Yield !{} =
 
 ## Locality
 
-Two movers with matching exposed licensees compete regardless of how the rest of
-their stacks differ. An intermediate Move can expose a licensee already borne by
-another chain, so `derived` checks the bound after movement as well as after
-Merge. [A collision created by
-movement](examples/conformance.qvr.md#a-collision-created-by-movement)
+The *Shortest Move Constraint* (SMC) of
+[Stabler (1997)](https://doi.org/10.1007/BFb0052152) prohibits two chains of
+one expression from competing for the same licensor. Writing
+$\mathrm{exp}(\alpha)$ for the first licensee of a chain $\alpha$, the
+constraint on a store is
+
+$$
+\bigl|\{\, i : \mathrm{exp}(\alpha_i) = {-}f \,\}\bigr| \leq 1
+\quad \text{for every } f \in B,
+$$
+
+and `Capacity(k)` generalizes the bound from $1$ to $k$. The comparison uses
+the exposed licensee alone. Two movers with matching exposed licensees compete
+regardless of how the rest of their feature sequences differ, and regardless of
+their subcategories.
+
+It matters where the constraint is checked. An intermediate Move can expose a
+licensee that another chain already bears, and so a grammar that checked the
+store only after Merge would miss the resulting violation. The function
+`derived` thus applies the bound to every derived expression, whichever
+operation produced it, as the
+[collision test](examples/conformance.qvr.md#a-collision-created-by-movement)
+shows. `UniqueAtMove` instead tolerates competing chains until a licensor
+looks for one of them, at which point neither can move.
 
 ```qvr
 # Identification also takes the history of checking into account. An unvalued
@@ -333,22 +458,43 @@ export define derived(rules : Rules, parts : Yield, features : Stack, movers : D
 
 ## Extraction across a boundary
 
-Under `Transparent`, we combine the two stores, identifying only identical
-[slash features](hypotheses.qvr.md). Ordinary movers remain distinct even when
-they have the same pronunciation. Under `Island`, the dependent can move
-provided that its own store is empty.
+When a selector $\langle s \cdot {=}f\,\gamma, \mu \rangle$ merges with an
+argument $\langle t \cdot f\,\delta, \nu \rangle$, the result has to combine
+the two stores $\mu$ and $\nu$. A lexical selector has an empty store, and its
+complement's movers pass through unchanged. For a derived selector, the
+`specifiers` field chooses among three policies:
 
-Under `Shared`, each chain dropped from the dependent must match a distinct
-chain in the governor. The comparison includes both the unchecked suffix and any
-valuations retained by `Valued` or `Temporary` licensors. A checked but unvalued
-feature can match either value of the same feature. [A subset outside
-coordination](examples/conformance.qvr.md#a-subset-outside-coordination)
+$$
+\mu \oplus \nu =
+\begin{cases}
+\mu\,\nu & \text{under } \mathrm{Transparent},\\
+\mu & \text{under } \mathrm{Island}, \text{ defined only if } \nu = \epsilon,\\
+\mu & \text{under } \mathrm{Shared}, \text{ defined only if } \nu \text{ embeds in } \mu.
+\end{cases}
+$$
 
-Suppose, for instance, that one store contains an unvalued and an accusative
-chain, and the other an accusative and a nominative chain. Pairing the unvalued
-chain with the accusative one would leave the nominative chain unmatched. Thus
-`shared` considers an alternative pairing in which the two accusative chains
-match each other.
+Under `Transparent`, the stores are concatenated, identifying only identical
+[hypotheses](hypotheses.qvr.md); ordinary movers remain distinct even when they
+have the same pronunciation. Under `Island`, the argument can itself move, but
+nothing can move out of it.
+
+Under `Shared`, $\nu$ *embeds in* $\mu$ when there is an injective map from the
+chains of $\nu$ to the chains of $\mu$ that pairs each chain with one that has
+the same remaining licensees and a compatible record of valuation. The matched
+chains of $\nu$ are then discarded, so that one phrase in $\mu$ serves both
+dependencies. A chain whose pronunciation is already fixed cannot be discarded.
+[Coordination](coordination.qvr.md) uses the same test with the further
+requirement that the map be a bijection.
+
+The map has to be found by search. Suppose, for instance, that $\nu$ contains a
+chain with an unvalued case feature and an accusative chain, and $\mu$ an
+accusative and a nominative chain. Pairing the unvalued chain with the
+accusative one would leave no partner for the other, though a full matching
+exists. The function `shared` thus backtracks over the partners of each chain,
+which the
+[subset test](examples/conformance.qvr.md#a-subset-outside-coordination) and
+the [agreement tests](examples/agreement.qvr.md#unvalued-and-absent-features)
+exercise.
 
 ```qvr
 #! Each mover dropped from the dependent must match a distinct chain of the
@@ -415,12 +561,52 @@ where
 
 ## Merge
 
-When a lexical selector incorporates the head of its argument, `Prefix` places
-the selected head before the selector and `Suffix` places it after the selector.
-Under `Separate`, the selected head remains in place. The [word-order
-tests](examples/conformance.qvr.md#overt-and-covert-checking) vary this choice
-independently of licensor strength. [Stabler (1997), §§1–2 and
-appendix](https://doi.org/10.1007/BFb0052152)
+Merge checks a selector ${=}f$ against a category $f$. With the `standard()`
+rules, the three cases of Stabler & Keenan's definition are the following,
+where $\mu$ and $\nu$ are stores and $\delta \neq \epsilon$:
+
+$$
+\frac{\langle s :: {=}f\,\gamma \rangle \qquad \langle t \cdot f,\ \nu \rangle}
+     {\langle s\,t : \gamma,\ \nu \rangle}\ \text{merge}_1
+\qquad
+\frac{\langle s : {=}f\,\gamma,\ \mu \rangle \qquad \langle t \cdot f,\ \nu \rangle}
+     {\langle t\,s : \gamma,\ \mu \oplus \nu \rangle}\ \text{merge}_2
+$$
+
+$$
+\frac{\langle s \cdot {=}f\,\gamma,\ \mu \rangle \qquad \langle t \cdot f\,\delta,\ \nu \rangle}
+     {\langle s : \gamma,\ (t : \delta),\ \mu \oplus \nu \rangle}\ \text{merge}_3
+$$
+
+A lexical selector takes a complement on its right, a derived selector takes a
+specifier on its left, and an argument that still has licensees to check is
+stored instead of being pronounced. In `merge`, the function `direction`
+generalizes the choice of side in the first two rules to the table given
+above, and `link` implements the choice between pronouncing and storing: an
+argument with no licensees is attached to the yield of the head, and any other
+argument is added to the front of the store.
+
+Two further options are attached to these rules. First, when `covert` is
+enabled, an argument with licensees can be merged with the pronunciation
+choice `Fixed`. It is then pronounced in its Merge position, on the side that
+`direction` gives (the right, in the display), and its chain enters the store
+with an empty string:
+
+$$
+\frac{\langle s \cdot {=}f\,\gamma,\ \mu \rangle \qquad \langle t \cdot f\,\delta,\ \nu \rangle}
+     {\langle s\,t : \gamma,\ (\epsilon : \delta)^{\mathrm{fixed}},\ \mu \oplus \nu \rangle}
+$$
+
+Second, when `heads` is enabled, a lexical selector marked `Prefix` or
+`Suffix` incorporates the head of its argument. If the selector's yield is
+$(\epsilon, h, \epsilon)$ and the argument's is $(l', h', r')$, `split`
+returns the head $(\epsilon, h'h, \epsilon)$ for `Prefix` and
+$(\epsilon, h\,h', \epsilon)$ for `Suffix`, and the remainder $l'r'$ of the
+argument is what is attached or stored. Both head movement and the distinction
+between overt and covert checking are part of the original definition
+([Stabler, 1997, §§1–2 and appendix](https://doi.org/10.1007/BFb0052152)), and
+the [word-order tests](examples/conformance.qvr.md#overt-and-covert-checking)
+vary incorporation independently of licensor strength.
 
 ```qvr
 define direction(order : Order, simple : Bool, side : Side) : D.Option[Side] !{} =
@@ -515,17 +701,46 @@ where
 
 ## Move
 
-The indices used by `move_at` range over the chains matching the exposed
-feature, starting at zero. Since `link` places a newly stored mover before the
-inherited movers, index zero picks the newest match immediately after that step.
-Under `UniqueAtMove`, a second match blocks both choices, while under
-`Capacity(2)`, each choice gives rise to a separate derivation.
+Move checks a licensor ${+}f$ on the head against a licensee ${-}f$ on a chain
+of the store. Under the SMC there is exactly one such chain, and the two cases
+of Stabler & Keenan's definition differ in whether it has a further licensee:
 
-With `Pending`, the mover is pronounced at its final overt landing site,
-remaining available for further movement as long as it has unchecked licensees.
-Choosing `Fixed` at an intermediate overt site allows pronunciation there and
-covert checking thereafter. Rightward movement targets a category that remains
-available for selection.
+$$
+\frac{\langle s : {+}f\,\gamma,\ \mu,\ (t : {-}f),\ \mu' \rangle}
+     {\langle t\,s : \gamma,\ \mu,\ \mu' \rangle}\ \text{move}_1
+\qquad
+\frac{\langle s : {+}f\,\gamma,\ \mu,\ (t : {-}f\,\delta),\ \mu' \rangle}
+     {\langle s : \gamma,\ (t : \delta),\ \mu,\ \mu' \rangle}\ \text{move}_2
+\quad (\delta \neq \epsilon)
+$$
+
+A chain that checks its last licensee lands to the left of the head. A chain
+with a further licensee returns to the store, and since `link` adds it to the
+front, it becomes the most recently stored chain.
+
+The function `move_at` generalizes these rules in three respects. First, under
+`Capacity(k)` with $k > 1$ or under `Unrestricted`, several chains may match,
+and the index passed to `move_at` picks one, counting matching chains from zero
+at the front of the store. Each choice gives rise to a separate derivation.
+Second, the pronunciation argument allows a chain that lands at an
+intermediate overt position to be pronounced there: with `Fixed`, $\text{move}_2$
+attaches $t$ to the left of the head and returns $(\epsilon : \delta)$ to the
+store as a fixed chain. Third, a `Covert` licensor attracts only a fixed chain,
+and so checks a feature without changing the string:
+
+$$
+\frac{\langle s : {+}f_{\mathrm{covert}}\,\gamma,\ \mu,\ (\epsilon : {-}f\,\delta)^{\mathrm{fixed}},\ \mu' \rangle}
+     {\langle s : \gamma,\ [(\epsilon : \delta)^{\mathrm{fixed}}],\ \mu,\ \mu' \rangle}
+$$
+
+where the bracketed chain is present just in case $\delta \neq \epsilon$. An
+`Overt` licensor conversely requires a pending chain, so a phrase pronounced
+too early cannot satisfy it.
+
+When `rightward` is enabled, a category $f$ on a derived head also acts as a
+target for a chain whose exposed licensee is `Extrapose(f)`. The chain lands
+to the right of the head and the category is not consumed, so the phrase
+remains available for selection.
 
 ```qvr
 # Count matches from zero, skipping intervening movers with other exposed
@@ -576,26 +791,34 @@ define consume(tail : Tail) : Tail !{} =
 
 ## Case valuation
 
-Two movers exposing the same wh licensee may have checked case in different
-positions. Following [Torr and Stabler (2016), figure
-10](https://aclanthology.org/W16-3301/), `Valued("case", "nom", rest)` retains
-the pair `("case", "nom")` to the left of the dot on the mover. This pair
-restricts subsequent across-the-board matching, though it is invisible to the
-Shortest Move Constraint. Since an ordinary `Lic` erases the feature it checks,
-use `Valued` at each position whose history matters.
+Two movers that expose the same wh licensee may have checked case in different
+positions, and across-the-board movement should not identify a nominative gap
+with an accusative one. Following
+[Torr & Stabler (2016, Figure 10)](https://aclanthology.org/W16-3301/), the
+licensor `Valued("case", "nom", rest)` checks a `case` licensee as an ordinary
+licensor does and in addition leaves the pair $(\mathit{case}, \mathit{nom})$
+on the chain, to the left of its remaining licensees. That record restricts
+the matching that `Shared` extraction and
+[coordination](coordination.qvr.md) perform, though it is invisible to the SMC.
+Since an ordinary `Lic` erases the feature it checks, `Valued` is needed at
+each position whose history matters.
 
-In the alternative proposed in footnote 33, the case value persists until the
-next Move of the phrase. That step replaces the value recorded by
-`Temporary("case", "nom", rest)` with `D.None` while retaining the fact that
-case has been checked. Selection alone leaves the value available for
-comparison. [Temporary case valuation
-tests](examples/agreement.qvr.md#temporary-case-valuation)
+In the alternative that the same authors consider in their footnote 33, the
+value persists only until the next Move of the phrase.
+`Temporary("case", "nom", rest)` records the value in the same way, and the
+next step of movement replaces it with `D.None` while retaining the fact that
+case has been checked. A chain with a checked but unvalued feature is
+compatible with either value of that feature. Being selected by a higher head is not a step of movement, and so it leaves
+the value available for comparison, as the
+[temporary valuation tests](examples/agreement.qvr.md#temporary-case-valuation)
+show.
 
-The nondeleting licensor `+wh?`, written `Cycle("wh", rest)`, attracts an overt
-mover whose pronunciation is still pending, leaving its wh licensee available
-for further movement. If the store lacks a match, the licensor deletes itself.
-If several chains match, the usual locality condition applies. The deleting
-variant of the optional licensor falls outside this implementation.
+The licensor written ${+}\mathit{wh}?$, here `Cycle("wh", rest)`, is
+*nondeleting* in that it attracts a pending mover to an intermediate position
+and leaves the mover's wh licensee unchecked. If the store has no match, the
+licensor is itself removed; if several
+chains match, the usual locality condition applies. The deleting variant of
+this optional licensor falls outside the implementation.
 
 ```qvr
 define retain(previous : Tail, stack : Stack, remaining : Tail) : Tail !{} =
@@ -701,3 +924,20 @@ expect surface(parts=Parts("s", "v", "o")) == "svo"
 expect matches(a=Lce("k", End), b=Lce("k", Lce("wh", End)))
 expect not matches(a=Lce("k", End), b=Extrapose("k"))
 ```
+
+The modules built on these operations each add one construction:
+[adjunction](adjunction.qvr.md) and [coordination](coordination.qvr.md) add
+operations that are not driven by a selector, [hypotheses](hypotheses.qvr.md)
+add assumptions that a filler later discharges, and
+[Third Merge](third.qvr.md) adds a second root. For the same rules stated over
+input positions instead of strings, see [the chart](chart.qvr.md), and for
+minimal pairs that isolate each condition discussed here, see the
+[conformance tests](examples/conformance.qvr.md).
+
+## References
+
+- Fowlie, M., & Koller, A. (2017). Parsing minimalist languages with interpreted regular tree grammars. *Proceedings of the 13th International Workshop on Tree Adjoining Grammars and Related Formalisms*, 11–20. [aclanthology.org/W17-6202](https://aclanthology.org/W17-6202/)
+- Schneider, J. (2023). A third structure building operation for Minimalist Grammars. *Proceedings of the Society for Computation in Linguistics 2023*, 6–14. [doi:10.7275/vdc6-2286](https://doi.org/10.7275/vdc6-2286)
+- Stabler, E. (1997). Derivational minimalism. *Logical Aspects of Computational Linguistics*, 68–95. [doi:10.1007/BFb0052152](https://doi.org/10.1007/BFb0052152)
+- Stabler, E. P., & Keenan, E. L. (2003). Structural similarity within and among languages. *Theoretical Computer Science*, 293(2), 345–363. [doi:10.1016/S0304-3975(01)00351-6](https://doi.org/10.1016/S0304-3975(01)00351-6)
+- Torr, J., & Stabler, E. P. (2016). Coordination in Minimalist Grammars: Excorporation and across the board (head) movement. *Proceedings of the 12th International Workshop on Tree Adjoining Grammars and Related Formalisms (TAG+12)*, 1–17. [aclanthology.org/W16-3301](https://aclanthology.org/W16-3301/)

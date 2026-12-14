@@ -1,11 +1,22 @@
 # Coordination and across-the-board movement
 
 In across-the-board (ATB) movement, a single overt phrase corresponds to a gap
-in each conjunct. Following [Torr and Stabler (2016), §4.1 and appendix
-B](https://aclanthology.org/W16-3301/), coordination requires the two mover
-stores to match in full, though a subset suffices for an ordinary specifier. The
-[chart](chart.qvr.md) requires the gaps to share an interval. Here the chains
-must agree in their remaining features and have compatible case valuations.
+in each conjunct, as with *who* in (1).
+
+1. *Who did Jo praise and Bo criticize?*
+
+Each conjunct is a clause from which a wh phrase is moving, and so each has a
+wh chain in its store. Combining the two stores unchanged would produce two
+chains that compete for one licensor, in violation of the
+[Shortest Move Constraint](chains.qvr.md#locality), and would pronounce the
+wh phrase twice. Following
+[Torr & Stabler (2016, §4.1 and Appendix B)](https://aclanthology.org/W16-3301/),
+coordination instead identifies the chains of the two conjuncts with one
+another and keeps one copy of each.
+
+This module provides that operation for the [chain operations](chains.qvr.md),
+in a phrasal form and in a form that also coordinates under head movement,
+together with coordination of unsaturated lexical heads.
 
 ```qvr
 import mg.chains as M
@@ -19,13 +30,48 @@ export family Coordination : Type
 
 ## Phrasal and head movement
 
-Each conjunct must have checked its own licensees, and their stores must agree
-up to permutation. A mover in the left conjunct whose pronunciation is fixed
-would already have made its contribution to the string, so coordination cannot
-discard it. Under excorporation, the right conjunct's head remains available for
-subsequent head movement, while its counterpart in the left conjunct drops out,
-as in figure 13. [Across-the-board extraction
-tests](examples/conformance.qvr.md#across-the-board-extraction)
+Let the conjuncts be $\langle s \cdot f,\ \mu \rangle$ and
+$\langle t \cdot f,\ \nu \rangle$, each of category $f$ with no licensees of
+its own, and let $\mu \cong \nu$ hold when there is a bijection between the
+chains of $\mu$ and those of $\nu$ that pairs each chain with one having the
+same remaining licensees and a
+[compatible record of case valuation](chains.qvr.md#case-valuation). Phrasal
+coordination with the coordinator $\kappa$ is then
+
+$$
+\frac{\langle s \cdot f,\ \mu \rangle \qquad \langle t \cdot f,\ \nu \rangle}
+     {\langle s\,\kappa\,t : g,\ \nu \rangle}
+\quad (\mu \cong \nu)
+$$
+
+where $g$ is the category that the coordinator projects. The conjuncts
+themselves cannot move, since neither has a licensee, and the stores must
+match in full: a specifier can share a subset of its governor's chains under
+the `Shared` policy of
+[`inherit_movers`](chains.qvr.md#extraction-across-a-boundary), but a conjunct
+cannot contain a mover that its partner lacks. A chain of the left conjunct
+whose pronunciation is already fixed has made its contribution to the string
+and cannot be identified with another.
+
+The comparison here uses features and valuations, since the chain operations
+have no positions to compare. The [chart](chart.qvr.md#adjuncts-and-conjuncts)
+instead requires the two gaps to share an interval of the input.
+
+Under `Excorporating`, which requires head movement to be enabled and both
+conjuncts to be derived, the head of the right conjunct remains available for
+later incorporation by a higher head, while its counterpart in the left
+conjunct drops out, as in Torr & Stabler's Figure 13. If the conjuncts have
+the yields $(l, h, r)$ and $(l', h', r')$, the result has the yield
+
+$$
+(l\,r,\ h',\ \kappa\,l'\,r') ,
+$$
+
+so that one head stands for both conjuncts just as one phrase does under ATB
+phrasal movement. The
+[extraction tests](examples/conformance.qvr.md#across-the-board-extraction)
+remove a gap, change an exposed feature, and add a licensee to show that each
+blocks identification.
 
 ```qvr
 #! A coordinator can select two phrases of one type and project another. The
@@ -55,12 +101,24 @@ export define coordinate(rules : Rules, kind : Coordination, word : String, cate
 
 ## Unsaturated lexical heads
 
-In figure 14 of appendix C, the two heads contribute a single list of
-requirements. Comparing their full stacks before coordination excludes a
-transitive and an intransitive verb, for instance. The coordinated verb is
-derived, so structural selection places its next argument on the left. To place
-an object on the right, use `Flexible` with a rightward selector. [Coordination
-of lexical verbs](examples/conformance.qvr.md#a-shared-subcategorization-frame)
+Two verbs can also be coordinated before either has combined with an
+argument, as in (2), where *praised* and *criticized* share both a subject and
+an object.
+
+2. *Jo praised and criticized Bo.*
+
+In the analysis of Torr & Stabler's Appendix C (Figure 14), the two heads
+contribute a single list of requirements. The operation `lexical_heads` thus
+requires the two lexical expressions to have identical feature sequences and
+returns an expression with that sequence and the yield of the coordinated
+string. Comparing the full sequences excludes coordination of a transitive
+with an intransitive verb, for instance, or of two verbs that select in
+different directions.
+
+The coordinated verb is a derived expression. Under structural selection its
+next argument thus merges on the left, and to place an object on the
+right the grammar needs `Flexible` order with a rightward selector, as in the
+[shared-frame tests](examples/conformance.qvr.md#a-shared-subcategorization-frame).
 
 ```qvr
 #! Saturating the types of both lexical heads while checking the coordinator’s
@@ -96,3 +154,13 @@ where
             _ =>
                 return false
 ```
+
+Coordination in this module is not driven by a selector on the coordinator,
+and so it is not a step of the [`Tree`](derivations.qvr.md) proofs that the
+[recognizer](recognizer.qvr.md) returns. For gaps treated as assumptions that
+a filler discharges, which give a second route to ATB extraction, see
+[missing expressions](hypotheses.qvr.md).
+
+## References
+
+- Torr, J., & Stabler, E. P. (2016). Coordination in Minimalist Grammars: Excorporation and across the board (head) movement. *Proceedings of the 12th International Workshop on Tree Adjoining Grammars and Related Formalisms (TAG+12)*, 1–17. [aclanthology.org/W16-3301](https://aclanthology.org/W16-3301/)

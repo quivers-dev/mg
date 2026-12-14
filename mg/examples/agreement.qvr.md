@@ -1,11 +1,21 @@
-# Case, agreement and lexical selection
+# Case, agreement, and lexical selection
 
-The verb checks the case of its object, then a silent transitive head
-incorporates the verb and selects the subject. Tense checks the subject's case
-and the agreement requirement inherited from the verb. To distinguish these
-latter checks, we hold the pronunciations constant and vary the lexical
-properties. [Torr (2018), figures 2 and 4](https://aclanthology.org/P18-1055/)
-[Selection and percolation rules](../selection.qvr.md)
+In *he helps him*, three requirements hold at once. The verb requires its
+object to be accusative, tense requires the subject to be nominative, and the
+verb requires the subject to be third person singular, though the verb and the
+subject never combine directly. This example derives the sentence with the
+[selectional marks](../selection.qvr.md) of
+[Torr (2018)](https://doi.org/10.18653/v1/P18-1055) and then varies one
+property at a time, holding the pronunciation constant, to show which step of
+the derivation each requirement constrains.
+
+The derivation proceeds as follows. The verb selects its object and checks the
+object's case. A silent transitive head incorporates the verb and selects the
+subject. Tense then selects the result and attracts the subject. The verb's
+agreement requirement is written on its category as a mark, and a variable
+shared between the selector and the category of each higher head carries the
+mark upward by [percolation](../selection.qvr.md#percolation) until it reaches
+the licensor on tense, where it is tested against the subject.
 
 ```qvr
 import mg.chains as M
@@ -43,13 +53,14 @@ define clause(subject : Marks, object_marks : Marks, agreement : Requirement) : 
     complete("c", cp)
 ```
 
-## Local versus inherited restrictions
+## Local and inherited restrictions
 
-The first subject bears both nominative case and the third-person singular
-property. Removing the latter leaves case unchanged, though it prevents the
-higher licensor from satisfying the inherited agreement requirement. Giving the
-object nominative or the subject accusative case leads to failure at the
-corresponding case check.
+The first assertion gives the subject the properties `nom` and `3sg` and the
+object `acc`, and the derivation yields the sentence. Each of the three
+controls removes or changes one property. Without `3sg`, the subject still
+passes the case requirement of tense but fails the agreement requirement that
+tense has inherited from the verb. A nominative object fails at the verb's
+case licensor, and an accusative subject fails at that of tense.
 
 ```qvr
 test "case and verb agreement can constrain different steps of a single derivation" =
@@ -59,13 +70,16 @@ test "case and verb agreement can constrain different steps of a single derivati
     expect clause(subject=Mark(Property("acc"), Mark(Property("3sg"), Bare)), object_marks=Mark(Property("acc"), Bare), agreement=Present("3sg")) == D.None
 ```
 
-## Multiple properties
+## Several properties on one form
 
-A form bearing both case properties can satisfy either case requirement.
-Likewise, a disjunction of first- and third-person singular admits either form.
-A negative requirement succeeds precisely when the relevant property is absent.
-[Testing a selectional
-requirement](../selection.qvr.md#testing-a-selectional-requirement)
+A syncretic form is one whose marks include more than one value of a feature,
+and it satisfies a requirement for either: the object in the first assertion
+bears both `nom` and `acc`. A requirement can also be a disjunction, as with a
+verb form compatible with first or third person singular subjects, or a
+negation, which holds just in case the property is absent. None of these
+changes the feature that is checked. There is one licensee, `case`, and the
+marks restrict which licensor can check it (see
+[testing a selectional requirement](../selection.qvr.md#testing-a-selectional-requirement)).
 
 ```qvr
 test "syncretic forms and disjunctive or negative requirements do not split case slots" =
@@ -76,9 +90,13 @@ test "syncretic forms and disjunctive or negative requirements do not split case
 
 ## Inherited finiteness
 
-The null complementizer is unspecified for finiteness. To inherit the property
-required by the higher verb, it must select an infinitival complement, and the
-variable on its selector must match the one on its category.
+A silent complementizer that is unspecified for finiteness has to take the
+value of its complement. Its selector and its category bear the same variable
+$x$, and so the mark `inf` on the embedded clause is copied to the
+complementizer phrase, where *want* can require it. If the embedded clause is
+finite, the requirement fails. If the complementizer's category bears a
+different variable from its selector, nothing is copied, and the requirement
+fails as well.
 
 ```qvr
 define embedded(tense : String, target : String) : D.Option[String] !{} =
@@ -99,10 +117,17 @@ test "a null complementizer passes finiteness only to coindexed positions" =
 
 ## Agreement and locality
 
-Even when the subject and object differ in case value, they compete for a single
-slot because they bear the same base feature. The last assertion checks that
-repeated percolation neither duplicates a property nor introduces a variable
-from a different lexical entry.
+Marks refine a feature without changing its name. A nominative subject and an
+accusative object both bear the licensee `case`, and under the
+[Shortest Move Constraint](../chains.qvr.md#locality) they compete for the
+same position in the store: a verb that selects both before checking either
+cannot be built. This is why the clause above checks the object's case before
+the subject is merged.
+
+The second test states two properties of percolation directly. Copying is
+idempotent on concrete marks, so a property that occurs twice on the selected
+phrase occurs once in the result, and a variable of the selected phrase is
+never copied, since variables are local to a lexical entry.
 
 ```qvr
 define collision() : Bool !{} =
@@ -127,12 +152,20 @@ test "percolation copies concrete information once and never imports a variable"
 
 ## Retaining the value checked
 
-Suppose two movers agree in pronunciation and in the entire suffix of features
-still to be checked. Under the analysis in [Torr and Stabler (2016), §4.1 and
-figure 10](https://aclanthology.org/W16-3301/), the difference in case value
-retained on the two chains can still block identification. Checking a second
-feature at an intermediate site lets us ask whether that earlier valuation
-persists across more than one step.
+Suppose two movers have the same pronunciation and the same licensees left to
+check. On the analysis of
+[Torr & Stabler (2016, §4.1 and Figure 10)](https://aclanthology.org/W16-3301/),
+they can still differ in the case value that an earlier licensor assigned
+them, and across-the-board movement cannot identify an accusative chain with a
+nominative one. A `Valued` licensor records the value on the chain as
+`Dotted("case", value, …)`.
+
+In the test, each conjunct checks case and then a second feature `q` before
+the conjuncts are coordinated, so the value has to persist across more than
+one step. Two accusative gaps are identified, and an accusative and a
+nominative gap are not. The last assertion marks the contrast with
+[`matches`](../chains.qvr.md#case-valuation), which compares only the features
+that remain: the two chains match as movers though they cannot be identified.
 
 ```qvr
 define case_check(rules : Rules, requirements : Stack, tail : Tail) : D.Option[Expression] !{} =
@@ -167,16 +200,23 @@ test "across-the-board identification distinguishes previously checked case valu
 
 ## Temporary case valuation
 
-Following [Torr and Stabler (2016), footnote
-33](https://aclanthology.org/W16-3301/), we contrast two local gaps with a pair
-in which one gap is embedded. If the embedded phrase moves to an intermediate
-landing site, its history still records that case has been checked, though the
-value becomes unavailable for comparison. Simply selecting the embedded clause
-should thus be insufficient to eliminate a case mismatch.
+Case mismatches under across-the-board movement are tolerated when one gap is
+embedded. Following
+[Torr & Stabler (2016, footnote 33)](https://aclanthology.org/W16-3301/), a
+`Temporary` licensor assigns a value that is erased when the chain moves again.
+The chain's history still records that case was checked, but the value is no
+longer available for comparison.
 
-Both embedded heads contribute `e`, but only the second attracts the wh phrase.
-Since this intermediate step leaves the wh licensee unchecked, the final
-licensor on `c` must still find and pronounce the phrase exactly once.
+The test contrasts three configurations for a nominative gap coordinated with
+an accusative one. Two local gaps cannot be identified. Embedding one gap
+under a head *e* that merely selects the clause does not help, since the chain
+has not moved. If *e* instead attracts the wh phrase to an intermediate
+position with a [nondeleting licensor](../chains.qvr.md#case-valuation), the
+value is erased, and identification succeeds whichever conjunct contains the
+embedding. The intermediate step leaves the wh licensee unchecked, so the
+final licensor still has to find the phrase and pronounce it once. With a
+permanent `Valued` licensor in place of the temporary one, the mismatch
+persists through the intermediate position.
 
 ```qvr
 family Landing : Type
@@ -223,14 +263,22 @@ test "a higher landing site can remove the case value without checking wh" =
 
 ## Unvalued and absent features
 
-If the phrase moves to a higher site to check a different licensee, that step
-also clears its case value. The resulting chain is compatible with an accusative
-chain, though its counterpart must also have checked case. [Comparing chains
-across a boundary](../chains.qvr.md#extraction-across-a-boundary)
+Moving to check a different licensee erases a temporary value in the same way.
+The resulting chain, whose history is `Checked("case", None, …)`, is compatible
+with an accusative chain. But it is not compatible with a chain that never
+checked case, or with one that checked a different feature at that point:
+erasure removes the value and keeps the fact that a feature of that name was
+checked there (see
+[extraction across a boundary](../chains.qvr.md#extraction-across-a-boundary)).
 
-Now allow two movers per exposed feature. If we identified the unvalued mover
-with the first accusative chain we encountered, we would incorrectly reject the
-nominative chain for lack of a match.
+The function `bijection` concerns stores with two movers per licensee. An
+unvalued chain is compatible with both an accusative and a nominative chain,
+while its accusative neighbor is compatible only with the former. Pairing the
+unvalued chain with the first compatible chain it finds would leave the
+neighbor without a partner, and so the comparison has to consider every
+assignment: the two stores are identified just in case some
+[perfect matching](https://en.wikipedia.org/wiki/Matching_(graph_theory)) of
+their chains exists.
 
 ```qvr
 define history_pair(other : Tail) : Bool !{} =
@@ -262,11 +310,12 @@ test "devaluation preserves the position and identity of the checked feature" =
 
 ## Locality at an intermediate position
 
-Under `UniqueAtMove`, two matching wh chains compete for a single attraction, so
-the licensor can neither attract one nor delete itself. With a bound of two,
-either chain can be selected by its index, and both wh licensees remain
-unchecked even after a successful application. [Intermediate movement and
-valuation](../chains.qvr.md#case-valuation)
+The nondeleting licensor is subject to the locality setting as any licensor
+is. With two wh chains in the store under `UniqueAtMove`, it can neither
+attract one of them nor delete itself for lack of a target, and Move is
+undefined. Under `Capacity(2)`, `move_at` can attract either chain by its
+index, and both wh licensees are still unchecked afterward, as the count of 2
+shows. An index outside the store is rejected.
 
 ```qvr
 define ambiguous_cycle(limit : Locality, index : Int) : Int !{} =
@@ -288,3 +337,13 @@ test "an intermediate licensor still obeys the choice of locality" =
     expect ambiguous_cycle(limit=Capacity(2), index=1) == 2
     expect ambiguous_cycle(limit=Capacity(2), index=2) == -1
 ```
+
+The same checks over a wider range of settings appear in the
+[conformance tests](conformance.qvr.md), and the chart counterpart of
+identification, which compares positions instead of case values, is in the
+[chart examples](charts.qvr.md#a-single-wh-phrase-for-two-gaps).
+
+## References
+
+- Torr, J. (2018). Constraining MGbank: Agreement, l-selection and supertagging in Minimalist Grammars. *Proceedings of the 56th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers)*, 590–600. [doi:10.18653/v1/P18-1055](https://doi.org/10.18653/v1/P18-1055)
+- Torr, J., & Stabler, E. P. (2016). Coordination in Minimalist Grammars: Excorporation and across the board (head) movement. *Proceedings of the 12th International Workshop on Tree Adjoining Grammars and Related Formalisms (TAG+12)*, 1–17. [aclanthology.org/W16-3301](https://aclanthology.org/W16-3301/)

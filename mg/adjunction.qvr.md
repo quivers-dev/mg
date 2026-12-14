@@ -1,10 +1,46 @@
 # Adjunction with and without ordering restrictions
 
-Under one reading of *transparent*, selection can still target the host category
-after adjunction. Under another, a licensor outside the adjunct can attract a
-mover inside it. The operation `adjoin` preserves the host category and sets the
-extraction condition separately through `policy`. [Torr and Stabler (2016),
-§§2.3.1 and 4.1](https://aclanthology.org/W16-3301/)
+An adjunct differs from an argument in two respects. It is optional, so
+nothing on its host selects it, and it leaves the category of its host
+unchanged, so a noun modified by an adjective is still selected as a noun.
+Merge provides neither property: every application of Merge checks a selector
+on the head and changes what the head will do next.
+
+This module adds adjunction to the [chain operations](chains.qvr.md) in two
+forms. The operation `adjoin` is asymmetric adjunction in the sense of
+[Torr & Stabler (2016, §§2.3.1 and 4.1)](https://aclanthology.org/W16-3301/):
+the modifier checks its own adjunction feature and the host is unaffected. The
+operation `ordered` implements the proposal of
+[Fowlie (2013)](https://aclanthology.org/W13-3002/), wherein a partial order
+on modifier categories determines which modifiers can attach to a host that
+has already been modified, as with the relative order of size and color
+adjectives in *small green ball*.
+
+## Asymmetric adjunction
+
+We write ${\approx}f$ for an adjunction feature, `Adj(side, f, tail)`, borne
+by a modifier of hosts of category $f$. For a modifier with no licensees, the
+rule is
+
+$$
+\frac{\langle t \cdot {\approx}f,\ \nu \rangle \qquad \langle s \cdot f\,\delta,\ \mu \rangle}
+     {\langle t\,s : f\,\delta,\ \mu \oplus \nu \rangle}
+$$
+
+with $t$ on the side that the feature names, here the left. The host keeps its
+category and its licensees. A modifier that has licensees of its own is stored
+as a mover instead of being pronounced, exactly as a moving argument is by
+[`link`](chains.qvr.md#merge).
+
+The word *transparent* is used of adjuncts in two senses, and the operation
+separates them. In one sense, selection can still target the host category
+after adjunction, which holds of every application of `adjoin`. In the other,
+a licensor outside the adjunct can attract a mover inside it, which depends on
+how the stores are combined. The `policy` argument sets the second property
+independently, using the
+[extraction policies](chains.qvr.md#extraction-across-a-boundary) of Merge:
+under `Island`, an adjunct with a nonempty store cannot attach, though it can
+itself move.
 
 ```qvr
 import mg.chains as M
@@ -30,12 +66,14 @@ export define adjoin(rules : Rules, policy : Extraction, spell : Pronunciation, 
 
 ## The order of modifiers
 
-In the analysis of [Fowlie (2013), definitions
-5.1–5.4](https://aclanthology.org/W13-3002/), a phrase has both a category
-visible to selection and a second category recording the most recent comparable
-level of adjunction. The two coincide when `begin` applies to an unmodified
-host. Use `project` to recover the category relevant to ordinary Merge or to the
-attachment of the resulting phrase as a modifier.
+In Fowlie's analysis (2013, Definitions 5.1–5.4), a phrase has two categories:
+the category that selection sees, and a second category recording the most
+recent *comparable* modifier that has attached to it. We write
+$\langle \ldots \rangle_{z}$ for an expression whose second category, its
+*level*, is $z$, and represent it as `At(expression, z)`. The two categories
+coincide for an unmodified host, which is what `begin` constructs, and
+`project` forgets the level to recover the expression that ordinary Merge
+uses.
 
 ```qvr
 #! The initial level is the category of the host. Subsequent comparable
@@ -61,11 +99,18 @@ export define project(item : D.Option[Ordered]) : D.Option[Expression] !{} =
 
 ## Requirements following the category
 
-Consider a focus head that can attract a phrase only *after* attaching as a
-modifier. An initial licensor on the modifier would have to be checked before
-attachment. In `Deferred(Lic(Overt, "f", Cat("focus", End)))`, `Deferred` allows
-the licensor to be checked on the resulting projection, while the final category
-identifies the modifier.
+Consider a focus head that attaches as a modifier and then attracts a phrase
+to its specifier. An ordinary licensor at the front of its feature sequence
+would have to be checked before the head attached, which is the wrong order.
+In `Deferred(Lic(Overt, "f", Cat("focus", End)))`, the wrapper `Deferred`
+marks the selectors and licensors that precede the category as requirements
+to be checked on the projection that results from adjunction, while the final
+category still identifies the modifier for the purposes of ordering.
+
+On attachment, the modifier's category is replaced by the host's, so that the
+resulting phrase has the deferred requirements followed by the host category.
+The [focus tests](examples/conformance.qvr.md#requirements-on-an-adjunct)
+contrast a deferred licensor with an ordinary one.
 
 ```qvr
 # Represent [W,X] alpha gamma as Deferred(alpha Cat(W,gamma)), where alpha
@@ -104,12 +149,38 @@ define requirements(stack : Stack, host : String) : D.Option[String * Tail * Sta
 
 ## The partial order
 
-The grammar gives a reflexive partial order on modifier categories and specifies
-which of them can attach to which hosts. An eligible modifier replaces the
-current level if it is at least as high, leaves it in place if the two levels
-are incomparable, and fails to attach if it is strictly lower. When the host or
-the modifier bears a licensee, it enters the mover store for subsequent
-attraction.
+The grammar supplies two relations: $\mathrm{eligible}(w, y)$, which holds
+when a modifier of category $w$ can modify a host of category $y$, and a
+reflexive [partial order](https://en.wikipedia.org/wiki/Partially_ordered_set)
+$\geq$ on modifier categories, passed as the function `above`. For a modifier
+of category $w$ and a host of category $y$ at level $z$, adjunction is
+defined just in case
+
+$$
+\mathrm{eligible}(w, y) \quad \text{and} \quad \neg\,(z > w),
+$$
+
+that is, the modifier is at least as high as the current level or is
+incomparable with it. The level of the result is
+
+$$
+z' =
+\begin{cases}
+w & \text{if } w \geq z,\\
+z & \text{if } w \text{ and } z \text{ are incomparable.}
+\end{cases}
+$$
+
+Thus with $\mathit{size} > \mathit{color}$, a size adjective can attach
+outside a color adjective, but once a size adjective has attached, a color
+adjective is strictly lower than the level and cannot. A category that is
+incomparable with both, such as that of a prepositional phrase, can attach at
+any point and leaves the level as it was.
+
+When the caller leaves the side to the grammar with `ByStatus`, a comparable
+modifier attaches on the left and an incomparable one on the right. If the
+host or the modifier bears a licensee, it enters the store for later
+attraction instead of being pronounced in place.
 
 ```qvr
 #! eligible(W,Y) allows W to modify Y, and above(W,Z) tests W >= Z. With
@@ -161,13 +232,12 @@ where
 
 ## Preserving the last level
 
-Suppose a modifier has attached but still needs to select a specifier or attract
-a mover. Reinitializing the projection after either operation would lose the
-restriction that the modifier imposes on subsequent adjunction. The operations
-`select_specifier` and `attract` retain that restriction, as the five cases of
-definition 5.3 illustrate. [Modifier
-ordering](examples/conformance.qvr.md#a-partial-order-on-modifiers) [A licensor
-on an adjunct](examples/conformance.qvr.md#requirements-on-an-adjunct)
+Suppose a modifier has attached and still needs to select a specifier or
+attract a mover. Applying ordinary Merge or Move to the projected expression
+and then calling `begin` again would reset the level to the host category and
+lose the restriction that the modifier imposes on later adjunction. The
+operations `select_specifier` and `attract` apply Merge and Move while keeping
+the level, as the cases of Fowlie's Definition 5.3 require.
 
 ```qvr
 define remember(tree : D.Option[Expression], level : String) : D.Option[Ordered] !{} =
@@ -195,3 +265,16 @@ export define attract(rules : Rules, host : D.Option[Ordered]) : D.Option[Ordere
         _ =>
             return D.None
 ```
+
+The [modifier-ordering tests](examples/conformance.qvr.md#a-partial-order-on-modifiers)
+check the order of two adjectives and a prepositional phrase, and
+[a later test](examples/conformance.qvr.md#iterating-an-asymmetric-operation)
+distinguishes extraction out of an adjunct from movement of the adjunct
+itself. For
+adjunction over input positions, with adjuncts as islands, see
+[adjuncts in the chart](chart.qvr.md#adjuncts-and-conjuncts).
+
+## References
+
+- Fowlie, M. (2013). Order and optionality: Minimalist Grammars with adjunction. *Proceedings of the 13th Meeting on the Mathematics of Language (MoL 13)*, 12–20. [aclanthology.org/W13-3002](https://aclanthology.org/W13-3002/)
+- Torr, J., & Stabler, E. P. (2016). Coordination in Minimalist Grammars: Excorporation and across the board (head) movement. *Proceedings of the 12th International Workshop on Tree Adjoining Grammars and Related Formalisms (TAG+12)*, 1–17. [aclanthology.org/W16-3301](https://aclanthology.org/W16-3301/)

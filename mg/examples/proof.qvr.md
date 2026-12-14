@@ -1,10 +1,20 @@
 # Locating repeated and silent leaves
 
-A proof leaf gives the index of an entry in the lexicon. Here the entry for
-*it* occurs twice, so projecting the proof yields two tips with the same
-label and distinct paths. The silent head has its own tip. The input order is
-*who it it*, with the second *it* in the proof preceding the first on the
-surface.
+A leaf of a [proof](../derivations.qvr.md) gives the index of a lexical entry,
+and this is not enough to say where the leaf is pronounced. The same entry can
+be used twice, in which case two leaves have one label, and a silent head is
+not pronounced at all. This example works through a proof with both
+properties and aligns its leaves with the input, first by hand and then with
+[`mg.memory.locate`](../memory.qvr.md#locating-tips-in-the-input).
+
+## A proof with a repeated entry
+
+The lexicon has three entries: a silent head that selects two pronouns and a
+wh phrase and then attracts the wh phrase; the pronoun *it*; and the wh word
+*who*. The proof uses the entry for *it* twice. The derived string is *who it it*, and the
+order of the two pronouns in the string is the reverse of their order in the
+proof: the first *it* is the complement of the silent head and follows it,
+while the second is a specifier and precedes it.
 
 ```qvr
 import grammar.derivation as V
@@ -33,11 +43,17 @@ define spell(tree : T.Tree) : D.Option[String] !{} =
 
 ## Aligning lexical occurrences
 
-The location function uses the path to distinguish the two uses of the same
-entry. The first token is the attracted wh phrase. The silent head occupies
-boundary 2, between the two tokens for *it*. A projected proof starts with its
-locations unspecified, allowing the caller to choose how to associate each
-leaf with an input position. [Proof labels](../derivations.qvr.md#inspecting-a-proof)
+Projecting the proof yields two tips labeled `LexicalEntry(1)` with distinct
+addresses, and a tip for the silent head. The function `locate` uses the
+address to tell the two uses of *it* apart. The attracted wh phrase is token
+0, the second *it* of the proof is token 1, and the first is token 2. The
+silent head is located at boundary 2, between the two pronouns.
+
+The test compares two orders of the same occurrences. `leaves` returns them in
+proof order, with the silent head first, and `align` returns the pronounced
+occurrences in input order and the silent ones separately. A projected proof
+starts with every location unspecified, and aligning it before any location
+has been supplied reports the address of the first unlocated leaf.
 
 ```qvr
 define locate(occurrence : V.Occurrence[T.ProofStep]) : V.Location !{} =
@@ -88,9 +104,12 @@ test "repeated lexical entries have distinct paths and a silent head has its own
 
 ## Inspecting an unchecked tree
 
-Projection also retains the labels and argument choices of trees that still
-need checking. The second test passes an out-of-range lexical index to
-`realize` and inspects the projected Merge and Move labels independently.
+[`project`](../derivations.qvr.md#inspecting-a-proof) copies the shape of a
+tree and does not check it, so it also retains the labels and choices of a
+tree that the grammar rejects. The tree below names a lexical index that does
+not exist and requests a pronunciation that the rules do not allow. `realize`
+returns `D.None` for it, while its projection still shows a Move step with
+index 2 above a Merge step, each with the pronunciation choice `Fixed`.
 
 ```qvr
 define unchecked() : T.Tree !{} =
@@ -112,3 +131,7 @@ test "projection retains operation choices without requiring successful realizat
     expect choices()
     expect spell(unchecked()) == D.None
 ```
+
+For the uses of a located tree, namely the order in which a top-down
+parser visits the nodes of a proof and the memory it needs to do so, see the
+[topicalization example](memory.qvr.md).

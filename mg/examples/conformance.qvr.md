@@ -1,10 +1,16 @@
 # Minimal pairs for Merge and Move
 
-To distinguish the rules that determine where a phrase merges from the rules
-that determine where it is pronounced, we vary one property of the grammar at a
-time. The strings use `s`, `v`, and `o` for subject, verb, and object, with the
-lexical entries determining their grammatical properties. [Definitions of Merge
-and Move](../chains.qvr.md)
+Each setting of a [`Rules`](../chains.qvr.md#choosing-the-rules) record, and
+each operation that the other modules add to Merge and Move, makes a claim
+about which derivations converge. This example tests those claims as minimal
+pairs: a derivation that converges is set beside one that differs from it in a
+single property of the grammar or the lexicon and does not. The strings are
+schematic, with *s*, *v*, and *o* standing for a subject, a verb, and an
+object, and the lexical entries determine everything else.
+
+The baseline is a verb that selects two nominals under the `standard()` rules.
+As a lexical head it takes its first argument, the complement, on the right,
+and as a derived head it takes the second, the specifier, on the left.
 
 ```qvr
 import mg.chains as M
@@ -33,13 +39,20 @@ test "lexical complements follow and specifiers precede" =
 
 ## Overt and covert checking
 
-The simplified derivations in [Stabler (1997),
-§§2.1–2.3](https://doi.org/10.1007/BFb0052152) distinguish subject–verb–object,
-subject–object–verb, and verb–subject–object orders. Holding the overt
-vocabulary fixed, we vary (i) whether the object is pronounced in its original
-position and (ii) whether the verb incorporates. In the last two derivations,
-the pronunciation status of the chain is incompatible with the licensor that
-would have to check it.
+[Stabler (1997, §§2.1–2.3)](https://doi.org/10.1007/BFb0052152) derives
+subject-verb-object, subject-object-verb, and verb-subject-object orders from
+one underlying structure by varying the strength of features. We hold the
+overt vocabulary fixed and vary (i) whether the licensor that checks the
+object's case is strong, in which case the object is pronounced in the
+position to which it moves, and (ii) whether the verb incorporates into the
+heads above it. A weak licensor with the object in place gives *S V O*, a
+strong one gives *S O V*, and incorporation into the silent heads above the
+subject gives *V S O*.
+
+In the last two derivations, the pronunciation chosen for the object's chain
+at Merge is incompatible with the licensor that has to check it: a chain
+already pronounced in place cannot be attracted overtly, and a chain awaiting
+pronunciation cannot be checked covertly.
 
 ```qvr
 define options(order : Order, locality : Locality, extraction : Extraction) : Rules !{} =
@@ -81,10 +94,13 @@ test "overt case and incorporation change order independently" =
 
 ## Choosing a complement
 
-Under structural selection, the status of the selector determines which side its
-argument occupies. A directional selector must specify that side independently.
-The last two derivations involve incorporation, allowing the selected head to
-appear in a position distinct from the one a complement would ordinarily occupy.
+Under `Structural` order, whether the head is lexical or derived determines
+the side of its argument, and a selector that names a side is rejected. Under
+`Directional` order the selector must name the side, and one that does not is
+rejected. The last three assertions concern incorporation. It requires
+`heads = true`, and when a head incorporates its complement's head as a prefix
+or a suffix, the order of the two is that of the affix and no longer that of
+the selector's side.
 
 ```qvr
 family Setup : Type
@@ -120,10 +136,14 @@ test "structural and directional selectors have distinct domains" =
 
 ## Two simultaneous movers
 
-Since the object and the subject bear different licensees, the higher heads can
-attract them in separate steps. To check whether the restriction on rightward
-specifiers depends on the presence of a mover, the negative direction test uses
-two arguments with empty licensee stacks.
+The object bears ${-}\mathit{wh}$ and the subject ${-}k$. Since the licensees
+differ, both chains wait in the store, and two higher heads attract them in
+separate steps, giving *O S V*.
+
+The other two assertions test a restriction on direction that is independent
+of movement, and so their arguments have no licensees. Under `Directional`
+order a derived head cannot take an argument on its right, and under
+`Flexible` order it can.
 
 ```qvr
 define double(rules : Rules, first : Tail, other : Tail, second_side : Side) : D.Option[Expression] !{} =
@@ -158,13 +178,18 @@ test "two distinct movers survive Merge in different orders" =
 
 ## When uniqueness matters
 
-Suppose two chains expose case. Under `UniqueAtMove`, they can coexist after
-Merge, but neither can move. Under `Capacity(1)`, their coexistence already
-makes Merge fail. [Locality](../chains.qvr.md#locality)
+Suppose that two chains both expose $k$. The two forms of the
+[Shortest Move Constraint](../chains.qvr.md#locality) treat them differently.
+Under `Capacity(1)`, the Merge step that would bring them into one store is
+undefined. Under `UniqueAtMove`, they can coexist after Merge, but a licensor
+for $k$ cannot attract either.
 
-When the bound is two, either matching chain can move, and the index in the
-derivation determines which one does. [Fowlie (2013), §2, footnote
-2](https://aclanthology.org/W13-3002/)
+With `Capacity(2)`, either can move, and a derivation has to say which:
+`move_at` takes the index of the chain in the store, and the two choices
+yield *O S V* and *S O V*. An index beyond the store is rejected. The use of
+an index follows the observation of
+[Fowlie (2013, §2, footnote 2)](https://aclanthology.org/W13-3002/) that
+without the constraint Move is a relation and not a function.
 
 ```qvr
 define competing(limit : Locality, which : Int) : D.Option[String] !{} =
@@ -187,9 +212,12 @@ test "unique attraction differs from bounded indexed choice" =
 
 ## A collision created by movement
 
-One mover bears case followed by wh, while the other already exposes wh. Since
-it is the checking of case that brings the two wh features into competition, a
-grammar that checked the store only after Merge would miss this violation.
+One mover bears ${-}k\ {-}\mathit{wh}$ and the other ${-}\mathit{wh}$. After
+Merge, their exposed licensees differ. It is the checking of $k$ that exposes
+a second ${-}\mathit{wh}$, and so a grammar that examined the store only at
+Merge would not detect the violation. Under `Capacity(1)`, the Move step is
+undefined. Under `UniqueAtMove`, it is defined, and the violation would arise
+only when a licensor for wh tried to attract one of the two.
 
 ```qvr
 define collision(limit : Locality) : Bool !{} =
@@ -207,10 +235,17 @@ test "intermediate Move can create a new collision" =
 
 ## Subextraction and extraposition
 
-A chain in the specifier that lacks a counterpart in the governor can be
-extracted only if the specifier is transparent. In a separate derivation, the
-start category remains available after checking the `Extrapose` licensee.
-Disabling that rule leaves the corresponding mover in the store.
+The first test builds a specifier that contains a wh phrase and attracts that
+phrase from the head that selects the specifier. The derivation converges
+when specifiers are `Transparent`. It is undefined under `Island`, where a
+specifier with a nonempty store cannot merge, and under `Shared`, where each
+chain of the specifier needs a counterpart in the store of its governor (see
+[extraction across a boundary](../chains.qvr.md#extraction-across-a-boundary)).
+
+The second test concerns rightward movement. A phrase with the licensee
+`Extrapose("s")` is placed at the right edge of a constituent of category
+$s$, and that category is still present afterward, so the result is accepted
+as a sentence. With `rightward = false`, nothing checks the licensee.
 
 ```qvr
 define nested(policy : Extraction) : D.Option[String] !{} =
@@ -245,14 +280,18 @@ test "rightward movement retains its target category" =
 
 ## A partial order on modifiers
 
-The partial order places size above color and leaves the prepositional phrase
-incomparable with both. Thus the adjectives cannot occur in the reverse order,
-though a prepositional phrase can attach on the right while preserving the
-previous level. A determiner selecting the modified noun can still select for
-`n`, since the order of modifiers constrains adjunction independently of the
-host category. [Fowlie (2013), definitions
-5.2–5.4](https://aclanthology.org/W13-3002/) [Adjunction and the partial
-order](../adjunction.qvr.md#the-partial-order)
+The order used here has $\mathit{small} > \mathit{green} > n$ and leaves the
+category of prepositional phrases incomparable with all three, following
+[Fowlie (2013, Definitions 5.2–5.4)](https://aclanthology.org/W13-3002/).
+A *small* modifier can thus attach outside a *green* one, and the reverse
+order is undefined, as with *small green ball* and the degraded
+*green small ball*. A prepositional phrase attaches on the right after an
+adjective and leaves the [level](../adjunction.qvr.md#the-partial-order)
+unchanged; forcing it to the left is also possible. A category that is not
+eligible to modify nouns cannot attach at all.
+
+In each converging case the determiner selects the modified noun as an $n$,
+since the order constrains adjunction and is invisible to Merge.
 
 ```qvr
 define type_allowed(w : String, y : String) : Bool !{} =
@@ -284,10 +323,12 @@ test "ordered adjunction tracks the last comparable level while Merge sees the h
 
 ## Iterating an asymmetric operation
 
-The first adjunct is pronounced to the right of its host, while the second bears
-a licensee and is pronounced only upon attraction. This derivation distinguishes
-the restriction on extraction *from* an adjunct from the conditions on movement
-*of* that adjunct.
+[`adjoin`](../adjunction.qvr.md#asymmetric-adjunction) is applied twice to one
+host. The first adjunct is pronounced to the right of the host. The second
+bears a licensee, and so it is stored and pronounced where a higher licensor
+attracts it. The derivation uses the `Island` policy throughout, which
+establishes that the restriction on extraction from an adjunct does not limit
+movement of the adjunct.
 
 ```qvr
 define moving_adjunct() : D.Option[String] !{} =
@@ -308,12 +349,17 @@ test "asymmetric adjunction can iterate and the adjunct itself can move" =
 
 ## Across-the-board extraction
 
-Once both conjuncts have checked their own subjects, their object chains can be
-identified and a single copy of the object can move. Excorporation also makes
-one tense head available for subsequent incorporation. Removing a gap, changing
-an exposed feature, or adding a further licensee blocks identification. [Torr
-and Stabler (2016), figures 9 and 13](https://aclanthology.org/W16-3301/)
-[Coordination rules](../coordination.qvr.md#phrasal-and-head-movement)
+Each conjunct is a clause whose subject has checked case and whose object
+still bears ${-}\mathit{wh}$. [`coordinate`](../coordination.qvr.md#phrasal-and-head-movement)
+identifies the two object chains, and the single remaining copy moves, as in
+[Torr & Stabler (2016, Figures 9 and 13)](https://aclanthology.org/W16-3301/).
+Under `Excorporating`, one tense head likewise stands for both conjuncts and
+incorporates into the complementizer, while under `Phrasal` each conjunct
+keeps its own.
+
+The three controls change the left conjunct only. They remove its gap, give
+its chain a further licensee, and give it a different licensee, and each
+change leaves the two stores without a bijection.
 
 ```qvr
 define gap_clause(rules : Rules, subject : String, verb : String, tail : Tail) : D.Option[Expression] !{} =
@@ -346,9 +392,12 @@ test "excorporation leaves one mobile head and ATB leaves one mobile phrase" =
 
 ## Movement of a remnant
 
-When `N` incorporates into `V`, the phrase that subsequently moves contains only
-`M`. Thus reversing the direction of incorporation changes the relative order of
-the two heads while leaving the remnant in the same position.
+The noun *N* selects *M* and bears ${-}\mathit{wh}$. Without incorporation,
+the whole phrase moves: *N M V*. When *N* incorporates into the verb, the
+phrase that later moves contains only *M*, a remnant. Reversing the direction
+of incorporation changes the relative order of the two heads and leaves the
+remnant where it was, which gives *M N V* and *M V N*. A covert licensor
+cannot check a remnant that is awaiting pronunciation.
 
 ```qvr
 define remnant(incorporate : Incorporation, mode : Strength) : D.Option[String] !{} =
@@ -370,11 +419,19 @@ test "head movement separates the remnant before phrasal movement" =
 
 ## Requirements on an adjunct
 
-A focus head can introduce a licensor after attachment, though a modifier
-bearing an ordinary initial licensor would have to check it before attaching. A
-further possibility, illustrated in [Fowlie (2013), definition 5.3 and figure
-10](https://aclanthology.org/W13-3002/), is that both phrases move once the
-modifier has taken a specifier.
+A silent focus head attaches to a modified noun and then attracts a phrase
+with the licensee ${-}f$. In its entry, [`Deferred`](../adjunction.qvr.md#requirements-following-the-category)
+marks the licensor as a requirement that follows attachment. The attracted
+phrase can be the adjective or the noun, which yields the two orders. The
+focus head must still be high enough in the partial order to attach, and with
+an ordinary licensor in initial position it cannot attach at all, since the
+licensor would have to be checked first.
+
+The second test follows
+[Fowlie (2013, Definition 5.3 and Figure 10)](https://aclanthology.org/W13-3002/).
+A modifier takes a specifier after attaching, and then both the host and the
+modifier move, with the level preserved at each step by `select_specifier`
+and `attract`.
 
 ```qvr
 define focus(level : String, host_tail : Tail, adj_tail : Tail, delayed : Bool) : D.Option[String] !{} =
@@ -421,9 +478,11 @@ test "both modifier and host can move after the modifier takes a specifier" =
 
 ## A shared subcategorization frame
 
-Two lexical verbs selecting the same argument can coordinate before either
-combines with that argument. If the verbs differ in the number of arguments they
-take or in the direction of selection, type saturation fails.
+Two lexical verbs that select the same argument in the same direction can be
+coordinated by [`lexical_heads`](../coordination.qvr.md#unsaturated-lexical-heads)
+before either has combined with it, and the coordinated head then takes one
+object for both. If the second verb selects in the other direction, or is
+intransitive, the feature sequences differ, and coordination is undefined.
 
 ```qvr
 define lexical_coordination(other : Stack) : D.Option[String] !{} =
@@ -443,12 +502,15 @@ test "type saturation preserves the whole valency of a coordinated head" =
 
 ## Proof checking
 
-The wh derivation has three leaves, two of which contribute overt material.
-Their concatenated pronunciations yield `wholaughed`. We test convergence by
-varying the start category and leaving a mover or selector unchecked. A separate
-test refers to an index outside the lexicon. [Fowlie and Koller (2017), figures
-2–4](https://aclanthology.org/W17-6202/) [Derivation
-interpreter](../derivations.qvr.md)
+The remaining sections test the [derivation interpreter](../derivations.qvr.md),
+whose proofs correspond to the derivation trees of
+[Fowlie & Koller (2017, Figures 2–4)](https://aclanthology.org/W17-6202/). The
+proof of *who laughed* has three leaves, of which the complementizer is
+silent. The controls show the two halves of acceptance separately. A proof
+can be well formed at every step and fail to converge, because the root has
+the wrong category or a mover or a selector is left unchecked. And a proof can
+fail at a step, because a leaf names an index outside the lexicon or because
+Merge is undefined for its daughters.
 
 ```qvr
 define closed(proof : T.Tree, start : String) : D.Option[String] !{} =
@@ -472,10 +534,14 @@ test "a proof over a finite lexicon must converge and use licensed leaves" =
 
 ## A subset outside coordination
 
-The governor's chain is present in both derivations. The specifier contains a
-matching chain in the first and lacks that chain in the second. Requiring
-identical stores would exclude the second derivation, while concatenating the
-stores would introduce two wh chains in the first.
+Under the `Shared` policy, a specifier's chains are identified with matching
+chains of its governor, and the governor may have chains that the specifier
+lacks. In the first derivation, both contain a wh chain, and one copy is
+pronounced: *w n v*. In the second, only the governor does, and the
+specifier's *w* is pronounced in place. Coordination would reject the second
+derivation, since it requires the stores to match in full. The two other
+policies reject the first: `Transparent` pools the stores and obtains two wh
+chains, and `Island` does not admit a specifier that has a mover.
 
 ```qvr
 define nonconjunct(policy : Extraction, tail : Tail) : D.Option[String] !{} =
@@ -500,9 +566,9 @@ test "a shared dependency in a nonconjunct needs only a subset of the governor's
 
 ## A second head-initial argument
 
-Keeping the vocabulary and the order of Merge from the first derivation fixed,
-we can reverse the order of the subject and the verb phrase by making each
-selector head-initial.
+With the vocabulary and the order of Merge held constant, `head_initial()`
+places every argument to the right of the head, and the baseline *s v o*
+becomes *v o s*.
 
 ```qvr
 define headfirst() : D.Option[String] !{} =
@@ -521,13 +587,18 @@ test "head-initial selection orders a second argument differently from structura
 
 ## Identifying two missing expressions
 
-Both objects are hypotheses. To isolate their feature histories, we let a head
-check case locally before combining with a second phrase. Both gaps expose `wh`
-at this point, and in the first derivation their earlier case requirements also
-agree. Changing that requirement in either the second phrase or the filler
-prevents convergence. [Kobele (2008), figure
-2](https://aclanthology.org/W08-2315/) [Discharging a
-hypothesis](../hypotheses.qvr.md#discharging-a-hypothesis)
+Both objects are [hypotheses](../hypotheses.qvr.md): each verb assumes a
+nominal with the licensees ${-}k\ {-}\mathit{wh}$ and checks case locally.
+When the two verb phrases are coordinated, both assumptions expose
+${-}\mathit{wh}$, and they are identified because the features they started
+with agree as well, as in
+[Kobele (2008, Figure 2)](https://aclanthology.org/W08-2315/). A filler with
+the same licensees then
+[discharges](../hypotheses.qvr.md#discharging-a-hypothesis) the assumption.
+
+The controls change the history of one participant. If the second verb
+assumes a nominal without case, the two assumptions differ in type, and if
+the filler lacks case, it does not match the assumption.
 
 ```qvr
 define missing(rules : Rules, head : String, with_case : Bool, result : Stack) : D.Option[Expression] !{} =
@@ -559,11 +630,13 @@ test "the two gaps and the filler must share a complete history" =
 
 ## Identifying hypotheses at ordinary Merge
 
-In the analysis of control in §3.1, ordinary Merge allows two identical
-hypotheses to unify, so a single filler can discharge the resulting dependency.
-Replacing one gap with an actual mover yields the collision illustrated in
-figure 3, even when the mover is phonologically empty. Leaving the hypothesis
-unfilled blocks the final Move.
+In Kobele's analysis of control (2008, §3.1), ordinary Merge identifies two
+identical hypotheses, and one filler then discharges the result. The first
+derivation does this with one overt nominal for the arguments of both *h* and
+*v*. Replacing the lower hypothesis with an actual mover gives two chains
+with the same exposed licensee, which is the collision of his Figure 3, and
+this holds whether or not the mover is pronounced. A hypothesis that is never
+discharged leaves the final licensor without a mover.
 
 ```qvr
 define controller(hypothetical : Bool, overt : String, fill : Bool) : D.Option[String] !{} =
@@ -595,3 +668,15 @@ test "a mover and a gap never unify by virtue of a shared exposed feature" =
     expect controller(hypothetical=false, overt="", fill=true) == D.None
     expect controller(hypothetical=true, overt="", fill=false) == D.None
 ```
+
+The [chart examples](charts.qvr.md) repeat several of these contrasts over
+input positions, and the [agreement examples](agreement.qvr.md) add
+selectional marks and case values to the comparison of chains.
+
+## References
+
+- Fowlie, M. (2013). Order and optionality: Minimalist Grammars with adjunction. *Proceedings of the 13th Meeting on the Mathematics of Language (MoL 13)*, 12–20. [aclanthology.org/W13-3002](https://aclanthology.org/W13-3002/)
+- Fowlie, M., & Koller, A. (2017). Parsing minimalist languages with interpreted regular tree grammars. *Proceedings of the 13th International Workshop on Tree Adjoining Grammars and Related Formalisms*, 11–20. [aclanthology.org/W17-6202](https://aclanthology.org/W17-6202/)
+- Kobele, G. M. (2008). Across-the-board extraction in minimalist grammars. *Proceedings of the Ninth International Workshop on Tree Adjoining Grammar and Related Frameworks (TAG+9)*, 113–120. [aclanthology.org/W08-2315](https://aclanthology.org/W08-2315/)
+- Stabler, E. (1997). Derivational minimalism. *Logical Aspects of Computational Linguistics*, 68–95. [doi:10.1007/BFb0052152](https://doi.org/10.1007/BFb0052152)
+- Torr, J., & Stabler, E. P. (2016). Coordination in Minimalist Grammars: Excorporation and across the board (head) movement. *Proceedings of the 12th International Workshop on Tree Adjoining Grammars and Related Formalisms (TAG+12)*, 1–17. [aclanthology.org/W16-3301](https://aclanthology.org/W16-3301/)

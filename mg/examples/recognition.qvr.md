@@ -1,11 +1,25 @@
 # Searching the same grammar
 
-This grammar recognizes the same string using either a chart of intervals or a
-search over strings. The search returns a tree that can be replayed with the
-original lexicon. A failed search can reflect rejection of the string or an
-input outside the domain of the procedure. [Harkema (2000), examples
-1–2](https://aclanthology.org/2000.iwpt-1.13/) [Counting
-chart](charts.qvr.md#remnant-movement) [Proof search](../recognizer.qvr.md)
+The [recognizer](../recognizer.qvr.md) and the [chart](../chart.qvr.md) are two
+procedures for one formalism, and they should agree wherever both apply. This
+example runs the recognizer on the remnant-movement grammar that the
+[chart example](charts.qvr.md#remnant-movement) counts, and then on grammars
+that probe the conditions under which the search terminates, the encoding of
+tokens, and stores with more than two movers.
+
+In every test, a proof that the recognizer returns is replayed with
+[`realize`](../derivations.qvr.md#one-grammar-for-the-entire-tree) against the
+original lexicon and rules. A success thus establishes both that the search
+found a proof and that the interpreter accepts it. The helper `replay`
+reports a rejected string as `D.None` and a request outside the domain of the
+search as the string `unsupported`.
+
+## Remnant movement again
+
+The lexicon is the one of
+[Harkema (2000, Examples 1–2)](https://aclanthology.org/2000.iwpt-1.13/). The
+recognizer derives *1 4 2 3*, with two chains waiting at once, and rejects the
+order *1 2 4 3*.
 
 ```qvr
 import mg.chains as M
@@ -41,10 +55,15 @@ test "recover and replay a proof with two remnant chains" =
 
 ## Silent cycles
 
-A silent lexical entry of the start category suffices to derive the empty
-string. Though a silent identity head can apply arbitrarily many times, it
-cannot change that category. Retaining one proof per expression thus allows the
-search to terminate even when the goal is unreachable.
+A silent lexical entry of the start category derives the empty string, so
+recognition of an empty token list can succeed. The lexicon here also has a
+silent head ${=}c\ c$ that selects a clause and projects a clause. That head
+can apply any number of times, and every application yields an expression
+with the same features and the same string as before. Since the chart keeps
+one proof per expression, the search adds nothing new after the first
+application and stops, whether or not a goal is reachable: asking for a start
+category that the lexicon cannot project, or for the empty string when the
+only clause is overt, is rejected and does not loop.
 
 ```qvr
 define nullable(start : String, token : String) : String !{} =
@@ -69,10 +88,12 @@ test "a lexical goal is possible and an unproductive silent cycle saturates" =
 
 ## Token boundaries
 
-Concatenating two distinct tokenizations gives the same sequence of characters,
-though the grammar accepts only one. To distinguish them, the search must
-preserve the boundaries between tokens. [Encoding the input
-alphabet](../recognizer.qvr.md#the-input-alphabet)
+The head is spelled *ab* and its argument *c*. The token lists
+*ab*, *c* and *a*, *bc* concatenate to the same characters, and only the first
+consists of words of the lexicon. The search accepts the first and rejects the
+second because it compares
+[prefix codes](../recognizer.qvr.md#the-input-alphabet) of whole tokens and
+never the characters within them.
 
 ```qvr
 define ambiguous_spelling(first : String, second : String) : Bool !{} =
@@ -95,12 +116,13 @@ test "tokens with identical concatenations are not interchangeable" =
 
 ## A bound on repeated licensees
 
-Two simultaneous case movers block convergence under `UniqueAtMove`, while
-either mover can be chosen first under `Capacity(2)`. Replaying each returned
-proof checks the recognizer's predictions against the original rules. A grammar
-with an unbounded number of movers per feature falls outside the domain of the
-search. [Finiteness of the
-chart](../recognizer.qvr.md#what-guarantees-a-finite-chart)
+Two arguments that both bear ${-}\mathit{case}$ are in the store at once. Under
+`UniqueAtMove`, neither can be attracted, and the string is rejected. Under
+`Capacity(2)`, either can move first, and the search finds whichever choice
+derives the requested order. Under a setting with no bound on the number of
+movers per licensee, the search does not attempt the string and reports it as
+unsupported, in accordance with the
+[termination argument](../recognizer.qvr.md#what-guarantees-a-finite-chart).
 
 ```qvr
 define duplicate(limit : Locality, first : String, second : String) : D.Option[String] !{} =
@@ -122,11 +144,18 @@ test "search considers both choices of a repeated feature only under a larger bo
 
 ## More than two movers
 
-The head selects three distinct arguments before licensing any of them. Thus
-after the three applications of Merge, three slots must be occupied
-simultaneously, requiring more intervals than the native two-mover chart
-provides. Successive movements to the left yield the reverse of the order in
-which the licensors check the arguments.
+The head selects three arguments with three different licensees before it
+checks any of them:
+
+$$
+v :: {=}x\ {=}y\ {=}z\ {+}p\ {+}q\ {+}r\ s
+$$
+
+After the third application of Merge, three chains are in the store at once,
+which is one more than a `state` of the two-mover chart can hold. Each Move
+places a phrase to the left of everything pronounced so far, and so the
+surface order of the arguments is the reverse of the order in which their
+licensors are checked: *c b a v*.
 
 ```qvr
 define three_movers(first : String, second : String) : D.Option[String] !{} =
@@ -147,16 +176,21 @@ test "three distinct chains can be live in the same expression" [fuel=6000000] =
 
 ## A grammar for copying
 
-For each binary word *w*, the grammar in [Stabler (1997), §2.4, Lex
-4](https://doi.org/10.1007/BFb0052152) generates *ww*. Each verb selects a
-nominal of its own class, 1 or 2, and a recursive verb incorporates the head of
-its clausal complement before selecting that nominal. The sequence of verbs thus
-precedes a matching sequence of nominals.
+The copy language $\{ww : w \in \{1, 2\}^{*}\}$ is not context-free, and
+[Stabler (1997, §2.4, Lex 4)](https://doi.org/10.1007/BFb0052152) gives a
+minimalist grammar for it that uses head movement. Each verb selects a nominal
+of its own class, 1 or 2, and a recursive verb incorporates the head of its
+clausal complement before it selects that nominal. The verbs thus accumulate
+in one complex head while the nominals accumulate to its right, and the
+sequence of verbs precedes a matching sequence of nominals.
 
-The leaves are indexed by their positions in the lexicon. Entry 0 is the empty
-clause, 1 and 2 are silent complementizers, 3–6 are verbs, and 7 and 8 are
-nominals. The [independent check](../../checks/test_mg_formalisms.py) varies the
-verbal and nominal choices independently through length two.
+The proofs in the test are written out as trees. Their leaves index the
+lexicon: entry 0 is the empty clause, 1 and 2 are silent complementizers, 3
+to 6 are verbs, and 7 and 8 are nominals. Pairing a class-1 verb with a class-2
+nominal fails at selection. An independent check in
+`checks/test_mg_formalisms.py` builds every pairing of verbal and nominal
+choices up to length two and confirms that exactly the matching pairs
+converge.
 
 ```qvr
 export define realize_copy(proof : Tree) : D.Option[String] !{} =
@@ -184,13 +218,16 @@ test "the nominal must match the verbal class" =
 
 ## Movement through an intermediate position
 
-The nondeleting licensor `+wh?` in [Torr and Stabler (2016), footnote
-33](https://aclanthology.org/W16-3301/) can attract a wh phrase without checking
-its licensee and can delete itself if a wh phrase is absent. The first pair of
-derivations distinguishes this possibility from the requirement imposed by an
-ordinary licensor. The second pair establishes that reaching the intermediate
-position leaves the wh dependency unresolved, so the derivation still requires a
-final licensor.
+The nondeleting licensor ${+}\mathit{wh}?$ of
+[Torr & Stabler (2016, footnote 33)](https://aclanthology.org/W16-3301/)
+attracts a wh phrase without checking its licensee and deletes itself when
+there is no wh phrase to attract. The first pair of derivations distinguishes
+it from an ordinary licensor, which requires a match. The second pair
+establishes that reaching the intermediate position does not resolve the wh
+dependency: the phrase still bears its licensee, and without a final licensor
+the derivation does not converge. The last derivation combines the
+intermediate position with a
+[temporary case value](../chains.qvr.md#case-valuation).
 
 ```qvr
 define through_cycle(tail : Tail, requirements : Stack, first : String, last : String) : D.Option[String] !{} =
@@ -208,3 +245,14 @@ test "a cyclic licensor can lack a target, but cannot finish a chain" =
     expect through_cycle(tail=Lce("wh", End), requirements=Cycle("wh", Lic(Overt, "wh", Cat("c", End))), first="d", last="v") == D.Some("dv")
     expect through_cycle(tail=Lce("case", Lce("wh", End)), requirements=Temporary("case", "nom", Cycle("wh", Lic(Overt, "wh", Cat("c", End)))), first="d", last="v") == D.Some("dv")
 ```
+
+To inspect a returned proof, project it with
+[`project`](../derivations.qvr.md#inspecting-a-proof); to locate its leaves in
+the input and measure the memory that building it requires, see the
+[topicalization example](memory.qvr.md).
+
+## References
+
+- Harkema, H. (2000). A recognizer for minimalist grammars. *Proceedings of the Sixth International Workshop on Parsing Technologies*, 111–122. [aclanthology.org/2000.iwpt-1.13](https://aclanthology.org/2000.iwpt-1.13/)
+- Stabler, E. (1997). Derivational minimalism. *Logical Aspects of Computational Linguistics*, 68–95. [doi:10.1007/BFb0052152](https://doi.org/10.1007/BFb0052152)
+- Torr, J., & Stabler, E. P. (2016). Coordination in Minimalist Grammars: Excorporation and across the board (head) movement. *Proceedings of the 12th International Workshop on Tree Adjoining Grammars and Related Formalisms (TAG+12)*, 1–17. [aclanthology.org/W16-3301](https://aclanthology.org/W16-3301/)

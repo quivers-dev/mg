@@ -1,15 +1,27 @@
 # Recognizing a string and recovering a proof
 
-Given a `Rules` record, a finite lexicon, a start category, and a token list,
-`recognize` tries to derive the list. On success it returns one [derivation
-tree](derivations.qvr.md) that can be replayed with the original lexicon.
-`Rejected` indicates that the agenda was exhausted, while `Unsupported`
-indicates that the request fell outside the domain of the search. [Recognition
-examples](examples/recognition.qvr.md)
+The [derivation interpreter](derivations.qvr.md) checks a proof that has
+already been found, and this module searches for one. Given a `Rules` record, a finite
+lexicon, a start category, and a list of tokens, `recognize` searches for a
+derivation of the list and, on success, returns one `Tree` that can be
+replayed against the original lexicon. Unlike the
+[chart signatures](chart.qvr.md), whose items have room for two movers, the
+search places no fixed bound on the number of chains in an expression, and so
+it covers grammars in which three or more phrases move at once.
 
-Use `mg.derivations.project` to inspect the choices recorded in a returned
-proof, then locate its leaves if a token alignment is available. [Inspecting a
-proof](derivations.qvr.md#inspecting-a-proof)
+The procedure is the agenda-driven deduction of
+[Shieber, Schabes, & Pereira (1995)](https://doi.org/10.1016/0743-1066(95)00035-I)
+as [Harkema (2000, §§3–5)](https://aclanthology.org/2000.iwpt-1.13/) applies
+it to minimalist grammars, with one difference in representation: an item is an
+`Expression` of [`mg.chains`](chains.qvr.md), which holds strings, and not a
+tuple of input positions. Each inference is validated by calling the same
+`merge` and `move_at` that check a proof, so the recognizer cannot accept a
+string by a step that the interpreter would reject.
+
+The result distinguishes three outcomes. `Parsed(t)` carries a proof,
+`Rejected` reports that the agenda was exhausted without reaching a goal, and
+`Unsupported` reports that the request falls outside the domain in which the
+search is guaranteed to terminate.
 
 ```qvr
 import mg.chains as M
@@ -30,12 +42,29 @@ record Query {rules : Rules, start : String, target : String, substrings : D.Lis
 
 ## The input alphabet
 
-A nonempty lexical exponent corresponds to one input token. The empty string
-marks a silent lexical entry and is excluded from the input alphabet. The code
-assigned to a token is the index of its first occurrence in the input, so
-repeated tokens receive the same code and lexical indices remain available for
-reconstructing the proof. [Token
-boundaries](examples/recognition.qvr.md#token-boundaries)
+Since items hold strings, the search has to tell the token lists
+*ab*, *c* and *a*, *bc* apart, though their concatenations are the same string.
+We do this by re-spelling each token with a
+[prefix code](https://en.wikipedia.org/wiki/Prefix_code) before the search
+begins. If the first occurrence of a token in the input is at position $p$,
+its code is
+
+$$
+\mathrm{code}(w) = 0^{p}\,1 ,
+$$
+
+so that repeated tokens share a code, distinct tokens have codes of which
+neither is a prefix of the other, and a concatenation of codes can be divided
+into tokens in only one way. No delimiter has to be reserved.
+
+A lexical entry with a nonempty pronunciation corresponds to exactly one input
+token, and an entry whose pronunciation does not occur in the input is left out of
+the axioms. The empty string marks a silent entry and is not a token, which is
+why an input that contains it is reported as `Unsupported`. The axioms pair
+each remaining entry with the proof `Leaf(i)`, so the lexical indices of the
+original lexicon are available when the proof is reconstructed. The
+[token-boundary tests](examples/recognition.qvr.md#token-boundaries) accept
+one tokenization of a string and reject another.
 
 ```qvr
 # A lexical entry spells one terminal or epsilon. A prefix-free code based on
@@ -101,13 +130,27 @@ define enqueue(item : D.Option[Expression], proof : T.Tree, todo : D.List[Eviden
 
 ## Narrow yields
 
-The recognition procedure in [Harkema (2000),
-§§3–5](https://aclanthology.org/2000.iwpt-1.13/) relies on the fact that the
-narrow yield of each chain in a successful derivation must be a substring of the
-input. While the [native chart](chart.qvr.md) records the corresponding
-intervals, here we store the substrings themselves and check the entire yield at
-the goal. When incorporation can separate a head from its dependents, we check
-each part independently.
+Harkema's recognizer relies on the fact that, in a successful derivation, the
+narrow yield of every chain (the string it spans once its moving subparts
+have left) is a substring of the input. The
+[chart](chart.qvr.md) enforces this by construction, since its items are
+intervals. Here we enforce it as a filter: for an input $w$ with code
+$\mathrm{code}(w)$, an item $\langle s \cdot \gamma,\ t_1 : \delta_1, \ldots, t_k : \delta_k \rangle$
+is *viable* just in case
+
+$$
+s \in \mathrm{Sub}(w) \quad \text{and} \quad t_i \in \mathrm{Sub}(w) \text{ for every } i,
+$$
+
+where $\mathrm{Sub}(w)$ is the set of concatenations of codes of contiguous
+tokens of $w$, which has at most $\binom{n+1}{2} + 1$ members for $n$ tokens.
+An item that is not viable is discarded, since nothing derived from it can be
+the input. The goal also requires the whole string to equal
+$\mathrm{code}(w)$.
+
+When incorporation is enabled, a head can leave its dependents behind, and the
+three parts of a `Yield` need not be contiguous in the input. In that case each
+part is checked separately.
 
 ```qvr
 # Check the narrow yield of each live mover against the input. Since
@@ -136,16 +179,23 @@ where
 
 ## Saturation
 
-When the agenda yields a new expression, the search tries to merge it with the
-chart items in both argument orders, along with movement by any eligible mover
-at the available pronunciation sites. The search also tries `Cycle` when the
-store is empty, since an intermediate licensor can delete itself in the absence
-of a match.
+The search maintains an agenda of items to process and a chart of items
+already processed. It removes an item from the agenda; if the item is a goal,
+it returns the item's proof; if the item is already in the chart or is not
+viable, it discards it; and otherwise it adds the item to the chart and places
+on the agenda every item that one inference can derive from it. Those
+inferences are (i) Merge with each chart item, including the new item itself,
+in both argument orders; and (ii) Move by each chain of the store at each
+permitted index. When `covert` is enabled, each inference is tried with both
+pronunciation choices. The search also tries a `Cycle` licensor on an empty
+store, since such a licensor deletes itself when there is nothing to attract.
 
-To validate each inference, the search calls the same `merge` and `move_at`
-functions used to check a proof. Retaining one proof per expression permits
-proof recovery and can collapse several derivations into a single chart item.
-[Silent cycles](examples/recognition.qvr.md#silent-cycles)
+The chart stores one proof per expression. Two derivations of the same
+expression thus collapse into a single item, which is what allows the search
+to stop on a grammar with a recursive silent head (see
+[silent cycles](examples/recognition.qvr.md#silent-cycles)), and it is also
+why `recognize` returns one proof and not all of them. To count derivations,
+use a [chart](chart.qvr.md) under a counting semiring.
 
 ```qvr
 define join(rules : Rules, a : Evidence, b : Evidence, todo : D.List[Evidence]) : D.List[Evidence] !{} =
@@ -226,20 +276,31 @@ where
 
 ## What guarantees a finite chart
 
-A finite bound per licensee permits only finitely many stores over the
-substrings of the input and the suffixes of lexical feature sequences. Under
-`UniqueAtMove`, two chains competing for the same feature can become
-distinguishable only after one of them moves. But in a nondeleting grammar,
-neither can move first, and so the search can discard that state immediately.
+The search terminates when there are finitely many viable items. Strings are
+drawn from $\mathrm{Sub}(w)$ and feature sequences from the suffixes of
+lexical sequences, so what has to be bounded is the size of the store. Under
+`Capacity(k)` with $m$ licensee names, a store has at most $km$ chains, and
+without incorporation the number of items is at most
 
-With `Unrestricted`, the number of movers per licensee can grow arbitrarily
-large. With `Shared`, the pronunciation of a discarded dependent might be absent
-from the input. The search returns `Unsupported` for either of these settings or
-for a nonpositive capacity.
+$$
+|\Gamma| \cdot |\mathrm{Sub}(w)|^{km + 1} = O\bigl(n^{2km + 2}\bigr),
+$$
 
-The search ranges over Merge and Move. Other procedures handle [ordered
-adjunction](adjunction.qvr.md), [coordination](coordination.qvr.md), [Third
-Merge](third.qvr.md), and [persistent features](dependencies.qvr.md).
+where $\Gamma$ is the finite set of feature configurations. For $k = 1$ this
+is the bound on items that Harkema gives for his chart.
+
+Under `UniqueAtMove`, two chains that compete for the same licensor can
+coexist, but neither can ever move, and in a grammar without deletion nothing
+else can remove one of them. A state that contains such a pair cannot
+converge, and so the search treats `UniqueAtMove` as `Capacity(1)` and
+discards the state at once. This changes no result and bounds the chart even
+when the lexicon has recursive silent entries.
+
+Two settings admit no such bound. Under `Unrestricted`, the number of movers
+per licensee can grow without limit. Under `Shared`, a chain can be discarded,
+and its pronunciation may then be absent from the input, so the substring
+filter would be unsound. The search returns `Unsupported` for either setting
+and for a capacity below one.
 
 ```qvr
 # Under UniqueAtMove, two movers exposing the same feature block convergence in
@@ -275,3 +336,18 @@ export define recognize(rules : Rules, lexicon : D.List[T.Entry], start : String
                 let agenda <- axioms(lexicon, tokens, 0)
                 search(q, agenda, D.Nil)
 ```
+
+The search ranges over Merge and Move.
+[Ordered adjunction](adjunction.qvr.md), [coordination](coordination.qvr.md),
+[Third Merge](third.qvr.md), and [persistent features](dependencies.qvr.md)
+have their own procedures and are not inferences of the recognizer. The
+[recognition examples](examples/recognition.qvr.md) recover a proof with two
+remnant chains, one with three simultaneous movers, and a proof for the copy
+language. To inspect the choices in a returned proof or to locate its leaves
+in the input, use [`project`](derivations.qvr.md#inspecting-a-proof) and
+[`mg.memory`](memory.qvr.md).
+
+## References
+
+- Harkema, H. (2000). A recognizer for minimalist grammars. *Proceedings of the Sixth International Workshop on Parsing Technologies*, 111–122. [aclanthology.org/2000.iwpt-1.13](https://aclanthology.org/2000.iwpt-1.13/)
+- Shieber, S. M., Schabes, Y., & Pereira, F. C. N. (1995). Principles and implementation of deductive parsing. *The Journal of Logic Programming*, 24(1–2), 3–36. [doi:10.1016/0743-1066(95)00035-I](https://doi.org/10.1016/0743-1066(95)00035-I)

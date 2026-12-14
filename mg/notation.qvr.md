@@ -1,10 +1,16 @@
 # Feature sequences
 
-To use this notation, import `mg.notation as N` and open the features with
-`open notation N.Features`. A head quoted as `[| ="d" +"wh" "c" |]` selects a
-`d` and attracts a wh phrase before projecting `c`. A moving argument might bear
-`[| "d" -"case" -"wh" |]`. The grammar uses string literals to distinguish
-features. [A lexicon written in feature notation](examples/notation.qvr.md)
+The constructors of [`mg.chains`](chains.qvr.md#features-and-lexical-items)
+make every choice explicit, and a lexicon written with them is long: the head
+that the literature writes ${=}d\ {+}\mathit{wh}\ c$ is
+`Sel(ByStatus, Separate, "d", Lic(Overt, "wh", Cat("c", End)))`. This module
+provides a [notation](https://quivers.dev/reference/qvr/notation/) in which
+the same head is quoted as `[| ="d" +"wh" "c" |]`, and a function that checks
+a quotation and returns the corresponding `Stack`.
+
+To use the notation, import `mg.notation as N` and open it with
+`open notation N.Features`. Base features are string literals. A moving
+argument might bear `[| "d" -"case" -"wh" |]`.
 
 ```qvr
 import mg.chains as M
@@ -27,12 +33,28 @@ export syntax Sequence
 
 ## Reading direction and polarity
 
-An equals sign leaves the direction of selection to the grammar, while an arrow
-specifies which side of the selector the selected phrase occupies. A plus sign
-indicates overt attraction and `~+` covert attraction. Appending a question
-mark, as in `+"wh"?`, introduces an intermediate landing site at which the
-licensee remains available for further movement. A minus feature associates more
-tightly with the category to its left than does any positive feature.
+The notation has one production for each kind of feature. Writing $n$ for a
+quoted name and $R$ for a sequence, the productions are the following.
+
+| Notation | Reading | Constructor |
+|---|---|---|
+| `n` | category | `Cat` |
+| `=n R` | selector, direction left to the grammar | `Sel(ByStatus, …)` |
+| `←n R` | selector, argument on the left | `Sel(OnLeft, …)` |
+| `→n R` | selector, argument on the right | `Sel(OnRight, …)` |
+| `+n R` | overt licensor | `Lic(Overt, …)` |
+| `~+n R` | covert licensor | `Lic(Covert, …)` |
+| `+n? R` | intermediate landing site | `Cycle` |
+| `R -n` | licensee | `Lce` |
+
+An equals sign leaves the direction of selection to the
+[`order`](chains.qvr.md#choosing-the-rules) of the grammar, while an arrow
+points to the side that the selected phrase occupies. A question mark after a
+licensor, as in `+"wh"?`, marks a position through which a phrase moves
+without checking its licensee (see
+[case valuation](chains.qvr.md#case-valuation)). A licensee binds more tightly
+than any positive feature, so `="d" "v" -"f"` is a selector followed by the
+category `"v" -"f"`, and not a licensee attached to a selector.
 
 ```qvr
 export notation Features for Sequence
@@ -54,11 +76,23 @@ export notation Features for Sequence
 
 ## Checking a quotation
 
-A category can bear arbitrarily many licensees. Parentheses that place a minus
-feature outside a selector or licensor make the check fail, since accepting that
-order would require moving a feature. A well-formed quotation returns a `Stack`
-that can be passed directly to the [chain
-operations](chains.qvr.md#structure-building-features-and-subcategories).
+A well-formed feature sequence has all of its licensees after its category:
+
+$$
+\gamma \in \{{=}f, {+}f\}^{*} \cdot B \cdot \{{-}f\}^{*}.
+$$
+
+The notation alone does not guarantee this shape, since parentheses can attach
+a licensee to a whole sequence, as in `(="d" "v") -"f"`. The function `stack`
+translates a quotation by accumulating licensees until it reaches the
+category, and it returns `D.None` if a selector or licensor is reached while
+licensees are pending, since accepting that order would require moving a
+feature across another. A category can bear any number of licensees.
+
+A quotation that passes the check yields a `Stack` that can be given directly
+to the [chain operations](chains.qvr.md#merge), and `lexical` wraps
+`mg.chains.lexical` so that a lexical expression can be built from a
+pronunciation and a quotation in one step.
 
 ```qvr
 export define stack(term : Sequence.Term) : D.Option[M.Stack] !{} =
@@ -114,3 +148,8 @@ export define lexical(text : String, term : Sequence.Term) : D.Option[M.Expressi
         _ =>
             return D.None
 ```
+
+The notation covers the features of the core formalism. The remaining
+constructors of `Stack`, such as those for incorporation, valuation, and
+adjunction, are written directly. For a lexicon in this notation and the
+derivations it licenses, see the [notation example](examples/notation.qvr.md).
