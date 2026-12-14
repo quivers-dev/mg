@@ -5,7 +5,7 @@ quivers = ">=0.87"
 modules = [
     "mg", "mg.chart", "mg.chains", "mg.selection", "mg.derivations", "mg.recognizer",
     "mg.adjunction", "mg.coordination", "mg.dependencies", "mg.third", "mg.notation",
-    "mg.hypotheses",
+    "mg.hypotheses", "mg.memory",
 ]
 
 [dependencies]
